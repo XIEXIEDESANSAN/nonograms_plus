@@ -1,0 +1,317 @@
+<!doctype html>
+<html lang="zh-CN">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>数织 Digital Weaving</title>
+<style>
+:root{--bg:#eceff4;--panel:#fff;--ink:#1b2557;--mute:#66708f;--line:#c9cfe0;--thick:#1b2557;--fill:#1b2557;--cross:#c8431f;--ok:#a4acc9;--hd:#e1e6f4;--win:#e0a526;--var:#b46c00;box-sizing:border-box;padding-top:env(safe-area-inset-top,0px);padding-bottom:env(safe-area-inset-bottom,0px)}
+@media (prefers-color-scheme:dark){:root:not([data-theme="light"]){color-scheme:dark;--bg:#0f1430;--panel:#171d44;--ink:#e6e9fa;--mute:#8d96c0;--line:#2c3566;--thick:#8d96c0;--fill:#e6e9fa;--cross:#ff8a63;--ok:#566090;--hd:#1f2752;--var:#ffc857}}
+:root[data-theme="dark"]{color-scheme:dark;--bg:#0f1430;--panel:#171d44;--ink:#e6e9fa;--mute:#8d96c0;--line:#2c3566;--thick:#8d96c0;--fill:#e6e9fa;--cross:#ff8a63;--ok:#566090;--hd:#1f2752;--var:#ffc857}
+*,*::before,*::after{box-sizing:inherit}
+html{scroll-padding-top:env(safe-area-inset-top,0px)}
+body{margin:0;background:var(--bg);color:var(--ink);font-family:system-ui,-apple-system,"Segoe UI","Microsoft YaHei","PingFang SC",sans-serif;display:flex;justify-content:center}
+main{width:100%;max-width:940px;padding:20px 14px 32px}
+h1{font-size:1.9rem;font-weight:800;margin:0 0 4px;letter-spacing:-.02em}
+p.sub{margin:0 0 16px;color:var(--mute);font-size:.95rem;line-height:1.5;max-width:50ch}
+.bar{display:flex;flex-wrap:wrap;gap:8px;align-items:center;margin-bottom:14px}
+select,button{font:inherit;font-size:.92rem;color:var(--ink);background:var(--panel);border:1.5px solid var(--line);border-radius:8px;padding:8px 12px;cursor:pointer}
+button:hover,select:hover{border-color:var(--ink)}
+button:focus-visible,select:focus-visible{outline:3px solid var(--win);outline-offset:2px}
+button[aria-pressed="true"],button.primary{background:var(--ink);color:var(--bg);border-color:var(--ink)}
+button:disabled{opacity:.45;cursor:default}
+.wrap{background:var(--panel);border:1.5px solid var(--line);border-radius:12px;padding:12px;overflow-x:auto}
+#board{display:grid;width:max-content;margin:0 auto;touch-action:none;user-select:none;-webkit-user-select:none}
+.cl{position:relative;width:var(--c);height:var(--c);display:grid;place-items:center;background:var(--hd);border-right:1px solid var(--line);border-bottom:1px solid var(--line);font-size:calc(var(--c)*.5);font-weight:600;color:var(--ink);cursor:pointer;transition:color .15s}
+.cl.v{color:var(--var);font-style:italic;font-weight:800;cursor:ns-resize}
+.cl.ok{color:var(--ok);text-decoration:line-through}
+.cl.dgx{background-image:linear-gradient(to top right,transparent calc(50% - 1px),var(--thick) calc(50% - 1px),var(--thick) calc(50% + 1px),transparent calc(50% + 1px));cursor:default}
+.vv{position:absolute;right:2px;bottom:0;font-size:calc(var(--c)*.3);font-style:normal;font-weight:700;color:var(--mute);line-height:1.1}
+.info{background:var(--panel);display:grid;place-items:center;font-weight:800;font-variant-numeric:tabular-nums;font-size:calc(var(--c)*var(--H)*.22);color:var(--mute);border-right:2px solid var(--thick);border-bottom:2px solid var(--thick)}
+.cell{width:var(--c);height:var(--c);border-right:1px solid var(--line);border-bottom:1px solid var(--line);position:relative;cursor:pointer}
+.cell.f{background-color:var(--fill);background-image:repeating-linear-gradient(0deg,transparent 0 3px,rgba(128,128,128,.28) 3px 4px),repeating-linear-gradient(90deg,transparent 0 3px,rgba(128,128,128,.28) 3px 4px)}
+.cell.x::after{content:"×";position:absolute;inset:0;display:grid;place-items:center;color:var(--cross);font-weight:800;font-size:calc(var(--c)*.7)}
+.cell.lk{cursor:not-allowed}
+
+.cell.pf{background-color:var(--fill);background-image:repeating-linear-gradient(0deg,transparent 0 3px,rgba(128,128,128,.28) 3px 4px),repeating-linear-gradient(90deg,transparent 0 3px,rgba(128,128,128,.28) 3px 4px)}
+.cell.pf.lk{background-color:var(--win);background-image:none}
+.cell.px.lk{background-color:var(--win);background-image:repeating-linear-gradient(45deg,transparent 0 4px,rgba(0,0,0,.18) 4px 5px)}
+.cell.px.lk::after{color:#3a2a00}
+.cell.px::after{content:"×";position:absolute;inset:0;display:grid;place-items:center;color:var(--cross);font-weight:800;font-size:calc(var(--c)*.7)}
+.cell.f.lk{box-shadow:inset 0 0 0 3px var(--panel)}
+.cell.x.lk{background-image:repeating-linear-gradient(45deg,transparent 0 4px,rgba(128,128,128,.22) 4px 5px)}
+.cell.x.lk::after{color:var(--ink)}
+.win .cell.x.lk::after{display:grid}
+.vr{border-right:2px solid var(--thick)!important}
+.hb{border-bottom:2px solid var(--thick)!important}
+.win .cell{cursor:default}
+.win .cell.x::after{display:none}
+.win .cell.pf{background-color:var(--win);background-image:none}
+.win .cell.px:not(.lk)::after{display:none}
+.win .cell.f{background-color:var(--win);background-image:none}
+.layout{display:flex;gap:16px;align-items:flex-start;flex-wrap:wrap}
+.left{flex:1 1 400px;min-width:0;max-width:560px}
+.side{flex:0 0 260px;width:260px;max-width:100%;background:var(--panel);border:1.5px solid var(--line);border-radius:12px;padding:14px;position:sticky;top:12px;font-size:.9rem}
+@media (max-width:860px){.side{flex:1 1 100%;width:100%;position:static}}
+.side h2{font-size:1.05rem;margin:0 0 10px}
+.mute{color:var(--mute)}
+.vcard{border-top:1px solid var(--line);padding:10px 0}
+.vcard:first-of-type{border-top:0}
+.vh{display:flex;gap:6px;align-items:baseline}
+.vc{display:flex;gap:8px;align-items:center;margin:6px 0}
+.vc b{min-width:1.6em;text-align:center;font-size:1.25rem}
+.vm{color:var(--mute);line-height:1.5}
+.ibar{margin-top:12px;font-size:.9rem;color:var(--mute);line-height:1.5}
+.vbar{margin-top:10px;display:flex;gap:8px;align-items:center;flex-wrap:wrap}
+.vbar[hidden]{display:none}
+.vn{font-weight:800;color:var(--var);font-style:italic;font-size:1.25rem}
+.vbar b{min-width:1.6em;text-align:center;font-size:1.25rem}
+.vbar small{color:var(--mute)}
+.act{margin-top:12px}
+#msg{min-height:1.6em;margin:12px 0 0;font-weight:800;font-size:1.05rem}
+.hint{color:var(--mute);font-size:.85rem;margin-top:6px;line-height:1.5}
+@media (prefers-reduced-motion:reduce){*{transition:none!important}}
+</style>
+</head>
+<body>
+<main>
+  <h1 data-k="title"></h1>
+  <p class="sub" id="sub"></p>
+  <div class="bar">
+    <select id="pick" aria-label="Puzzle"></select>
+    <button id="mfill" aria-pressed="true" data-k="fill"></button>
+    <button id="mx" aria-pressed="false" data-k="cross"></button>
+    <button id="again" data-k="restart"></button>
+    <button id="load" data-k="load"></button><input type="file" id="file" accept=".json,application/json" multiple hidden>
+    <button id="lang">EN</button>
+  </div>
+  <div class="layout">
+    <div class="left">
+      <div class="wrap"><div id="board" role="grid"></div></div>
+      <div class="ibar" id="ibar"></div>
+      <div class="act"><button class="primary" id="submit" data-k="submit"></button></div>
+      <p id="msg" role="status"></p>
+      <p class="hint" data-k="hint"></p>
+    </div>
+    <aside class="side" id="side"></aside>
+  </div>
+</main>
+<script>
+const T={
+zh:{title:'数织',sub:'上方和左侧的数字是线索：每个数字表示这一行或这一列中连续涂满的格数。涂出符合所有线索的图案，再点“提交检查”。',subPlus:'Plus 规则：琥珀色的小写字母（a、b、c……）是未知变量，琥珀色的 ( ) 是没有名字的未知数，和别的格互不相关；0 表示这一段不存在。把鼠标悬停在题头的变量格上滚动滚轮即可调整，格子右下角显示当前值；也可以用右侧栏里的 −/+ 按钮；右侧栏会列出每个变量的取值范围等提示。图形和变量都满足所有线索才算通关。',fill:'涂格',cross:'画叉',restart:'重来',load:'导入地图',submit:'提交检查',hint:'拖动可连续涂格，右键也可以画叉。题头的数字和字母不会自动划掉，点一下可以手动划掉或取消。只有点“提交检查”才会判定是否通关，答案只要满足所有线索即可，不必和原图一模一样。黄色的预置格是锁定的，玩家不能修改（锁定的禁地是黄底斜纹 ×）；没有锁的预置格看起来和你自己涂的一样，可以擦掉。左上角如果有斜线，那是斜向线索，管辖题图左上到右下的对角线。按 Z（或 Ctrl+Z）撤回，Shift+Z（或 Ctrl+Y）重做。',time:'用时',filled:n=>`已涂 ${n} 格`,tries:a=>`提交 ${a} 次`,vars:'变量',side:'变量提示',noVars:'这张图没有变量。',range:'范围',unlim:'未限定',appears:n=>`在题头出现 ${n} 处`,win:(t,a)=>`完成！用时 ${t}，提交 ${a} 次。可以换一张图继续玩。`,fail:p=>`还不对，再检查一下图形${p?'和变量':''}。`,nomap:'这个文件里没有可用的地图。',cons:'限定',sets:'集合'},
+en:{title:'Digital Weaving',sub:'The numbers on the top and left are clues: each one is a run of filled squares in that row or column. Match every clue, then press Submit.',subPlus:'Plus rule: amber lowercase letters (a, b, c…) are unknown variables, an amber ( ) is a nameless unknown unrelated to any other cell, and 0 means that run does not exist. Hover a variable cell in the header and scroll the wheel to change it; its value shows in the corner. The −/+ buttons in the side panel work too, and it lists each variable’s allowed range and other hints. Picture and variables must satisfy every clue.',fill:'Fill',cross:'Cross',restart:'Restart',load:'Load map',submit:'Submit',hint:'Drag to paint. Right-click also places a cross. Header clues never strike out by themselves: click one to strike or unstrike it. The puzzle is only judged on Submit, and any answer that satisfies every clue wins, even if it differs from the original picture. Yellow squares are locked presets and cannot be changed (a locked forbidden cell is a hatched × on yellow). An unlocked preset looks like your own mark and can be erased. A slash in the top-left corner is a diagonal clue for the grid’s main diagonal. Press Z (or Ctrl+Z) to undo and Shift+Z (or Ctrl+Y) to redo.',time:'Time',filled:n=>`${n} filled`,tries:a=>`Submits ${a}`,vars:'Variables',side:'Variable hints',noVars:'This map has no variables.',range:'Range',unlim:'unrestricted',appears:n=>`appears in ${n} header cell(s)`,win:(t,a)=>`Solved! ${t}, ${a} submit(s). Pick another puzzle to keep going.`,fail:p=>`Not right yet. Check the picture${p?' and the variables':''}.`,nomap:'No valid map found in that file.',cons:'Constraint',sets:'Sets'}};
+const D=[
+{id:'heart5',zh:'爱心 5×5',en:'Heart 5×5',g:["01010","11111","11111","01110","00100"]},
+{id:'house5',zh:'房子 5×5',en:'House 5×5',g:["00100","01110","11111","11011","11011"]},
+{id:'tree5',zh:'小树 5×5',en:'Tree 5×5',g:["00100","01110","11111","00100","00100"]},
+{id:'dia5',zh:'钻石 5×5',en:'Diamond 5×5',g:["00100","01110","11111","01110","00100"]},
+{id:'fish10',zh:'小鱼 10×10',en:'Fish 10×10',g:["0000000000","0001111000","0111111100","1101111110","1111111111","1111111111","1101111110","0111111100","0001111000","0000000000"]},
+{id:'heart10',zh:'爱心 10×10',en:'Heart 10×10',g:["0000000000","0111001110","1111111111","1111111111","1111111111","0111111110","0011111100","0001111000","0000110000","0000000000"]},
+{id:'r10',zh:'随机 10×10',en:'Random 10×10',rand:10},
+{id:'r15',zh:'随机 15×15',en:'Random 15×15',rand:15},
+{id:'plus1',zh:'数织 Plus 1 · 变量入门',en:'Plus 1 · Meet a',g:["00100","01110","11111","11011","11011"],vars:{a:3},clue:{r1:['a'],c0:['a'],c2:['a'],c4:['a']}},
+{id:'plus2',zh:'数织 Plus 2 · 三个变量',en:'Plus 2 · Three variables',g:["00100","01110","11111","00100","00100"],vars:{a:2,b:1,c:0},clue:{r3:['b'],r4:['b'],c0:['b'],c1:['a'],c2:[5,'c'],c3:['a'],c4:['b','c']}},
+{id:'plus3',zh:'数织 Plus 3 · 零也是答案',en:'Plus 3 · Zero counts',g:["00100","01110","11111","01110","00100"],vars:{a:1,b:3,c:0},clue:{r0:['a'],r1:['b'],r4:['c','a'],c1:['b'],c2:[5,'c'],c3:['b']}},
+{id:'plus4',zh:'数织 Plus 4 · 限定与集合',en:'Plus 4 · Constraints and sets',g:["00100","01110","11111","01110","00100"],vars:{a:{cons:['!=b','<=2']},b:{cons:['奇','>a']},c:{cons:['∈A']}},sets:{A:[1,5]},clue:{r0:['a'],r1:['b'],r4:['a'],c1:['b'],c2:['c'],c3:['b']}}
+];
+const $=s=>document.querySelector(s),board=$('#board'),pick=$('#pick');
+let lang='zh',def,h,w,sol,cur,lk=null,rc,cc,vars={},vv={},vr={},vrOn={},vcons={},gsets={},dc=null,marks=new Set(),H=1,mode=1,paint=null,t0=0,timer=null,won=false,tstr='00:00',tries=0,filled=0,uid=0,wacc=0;
+const tr=k=>T[lang][k],nm=d=>d[lang]||d.zh;
+const isUnk=k=>typeof k==='string'&&k[0]==='?',lab=k=>isUnk(k)?`( )<sub>${k.slice(1)}</sub>`:k;   // anonymous unknown ids look like '?1'
+
+function fillPick(sel){pick.innerHTML='';D.forEach(d=>pick.add(new Option(nm(d),d.id)));if(sel)pick.value=sel}
+function runs(a){const r=[];let c=0;for(const v of a){if(v===1)c++;else if(c){r.push(c);c=0}}if(c)r.push(c);return r.length?r:[0]}
+const col=(g,j)=>g.map(r=>r[j]);
+const same=(a,b)=>a.length===b.length&&a.every((v,i)=>v===b[i]);
+function res(clue){const o=clue.map(v=>typeof v==='string'?vv[v]:v).filter(v=>v>0);return o.length?o:[0]}
+const lineOk=(a,clue)=>same(runs(a),res(clue));
+const isLk=(r,c)=>!!lk&&(lk[r][c]==='#'||lk[r][c]==='x');
+const n1=v=>v===3?1:v===4?2:v;
+const disp=c=>def.hideZero&&c.length===1&&c[0]===0?[]:c;
+// constraints (限定): canonical strings like >2 <=a !=b ∈A !∈A ∈N* 奇 偶 ∈(2,5]; loops ({loop:[3,2,1],n:3}) are expanded on load
+const fmtCon=c=>c.replace('>=','≥').replace('<=','≤').replace('!=','≠').replace('!∈','∉');
+function evalCon(c,x,val,S){
+  if(c==='奇')return x%2===1;if(c==='偶')return x%2===0;
+  let m=/^(>=|<=|!=|>|<|=)(\d+|[a-z])$/.exec(c);
+  if(m){const r=/^\d/.test(m[2])?+m[2]:val[m[2]];if(r===undefined)return null;
+    return m[1]==='>'?x>r:m[1]==='<'?x<r:m[1]==='>='?x>=r:m[1]==='<='?x<=r:m[1]==='='?x===r:x!==r}
+  m=/^(!?)∈(N\*|[A-Z])$/.exec(c);
+  if(m){const ok=m[2]==='N*'?x>0:(m[2]==='R'||m[2]==='N')?true:((S||{})[m[2]]||[]).includes(x);return m[1]?!ok:ok}
+  m=/^(!?)∈([\(\[])(\d+),(\d+)([\)\]])$/.exec(c);
+  if(m){const a=+m[3],b=+m[4],ok=(m[2]==='['?x>=a:x>a)&&(m[5]===']'?x<=b:x<b);return m[1]?!ok:ok}
+  return null;
+}
+const conAll=()=>{for(const k in vv)for(const c of vcons[k]||[])if(evalCon(c,vv[k],vv,gsets)===false)return false;return true};
+const expand=a=>a.flatMap(x=>x&&typeof x==='object'?Array.from({length:Math.max(0,Math.min(99,x.n|0))},()=>expand(x.loop||[])).flat():[x]);
+const gsetHtml=()=>Object.keys(gsets).length?`<div class="vcard"><b>${tr('sets')}</b>`+Object.keys(gsets).sort().map(k=>`<div class="vm"><b class="vn" style="font-style:normal;font-size:1rem">${k}</b> = {${gsets[k].join(', ')}}</div>`).join('')+'</div>':'';
+
+function load(){
+  def=D.find(d=>d.id===pick.value);
+  if(def.rand){h=w=def.rand;sol=Array.from({length:h},()=>Array.from({length:w},()=>Math.random()<.6?1:0))}
+  else{sol=def.g.map(s=>[...s].map(Number));h=sol.length;w=sol[0].length}
+  const ov=Object.fromEntries(Object.entries(def.clue||{}).map(([k,v])=>[k,expand(v)]));
+  rc=sol.map((r,i)=>ov['r'+i]||runs(r));
+  cc=Array.from({length:w},(_,j)=>ov['c'+j]||runs(col(sol,j)));
+  dc=def.diag&&def.diag.includes('d0')?(ov.d0||runs(Array.from({length:Math.min(w,h)},(_,a)=>sol[a][a]))):null;
+  vars={};vv={};vr={};vrOn={};vcons={};gsets=def.sets||{};
+  const names=new Set([...Object.keys(def.vars||{}),...rc.flat().concat(cc.flat(),dc||[]).filter(x=>typeof x==='string')]);
+  for(const k of names){const o=(def.vars||{})[k];const on=!!o&&typeof o==='object'&&(o.min!==undefined||o.max!==undefined);vrOn[k]=on;vr[k]=on?[o.min??0,o.max??Math.max(w,h)]:[0,Math.max(w,h)];vv[k]=vr[k][0];vcons[k]=o&&typeof o==='object'&&Array.isArray(o.cons)?o.cons:[];vars[k]=1}
+  lk=def.given&&def.given.length===h&&def.given.every(s=>s.length===w)?def.given.map(s=>[...s]):null;
+  cur=Array.from({length:h},(_,i)=>Array.from({length:w},(_,j)=>lk?('#+'.includes(lk[i][j])?3:'x-'.includes(lk[i][j])?4:0):0));
+  marks=new Set();clearInterval(timer);timer=null;t0=0;won=false;tstr='00:00';tries=0;
+  $('#msg').textContent='';$('#submit').disabled=false;board.classList.remove('win');
+  setSub();renderVars();build();update();
+}
+function setSub(){$('#sub').textContent=Object.keys(vars).length?tr('sub')+' '+tr('subPlus'):tr('sub')}
+function renderVars(){
+  const ks=Object.keys(vars).sort(),all=rc&&cc?rc.flat().concat(cc.flat(),dc||[]):[];
+  $('#side').innerHTML=`<h2>${tr('side')}</h2>`+(ks.length?ks.map(k=>`<div class="vcard"><div class="vh"><span class="vn">${lab(k)}</span> ∈ R</div><div class="vc"><button data-v="${k}" data-d="-1" aria-label="-">−</button><b>${vv[k]}</b><button data-v="${k}" data-d="1" aria-label="+">+</button></div><div class="vm">${tr('range')}：${vrOn[k]?`[${vr[k][0]}, ${vr[k][1]}]`:`${tr('unlim')}（${vr[k][0]}–${vr[k][1]}）`}<br>${tr('appears')(all.filter(x=>x===k).length)}${vcons[k]&&vcons[k].length?`<br>${tr('cons')}：${vcons[k].map(fmtCon).join('，')}`:''}</div></div>`).join(''):`<p class="mute">${tr('noVars')}</p>`)+gsetHtml();
+}
+function build(){
+  H=Math.max(1,dc?disp(dc).length:0,...rc.map(c=>disp(c).length),...cc.map(c=>disp(c).length));
+  const size=Math.max(16,Math.min(34,Math.floor((Math.min(innerWidth,560)-56)/(H+w))));
+  board.style.setProperty('--c',size+'px');board.style.setProperty('--H',H);
+  board.style.gridTemplateColumns=`repeat(${H+w},var(--c))`;
+  const cell=(clue,k,area,cls,key)=>{
+    const d=disp(clue),idx=k-(H-d.length),v=d[idx],isv=typeof v==='string',dk=key+':'+idx;
+    return `<div class="cl${cls}${isv?' v':''}${v!==undefined&&marks.has(dk)?' ok':''}" style="grid-area:${area}"${v!==undefined?` data-k="${dk}"`:''}${isv?` data-var="${v}" title="${isUnk(v)?'( )':v}"`:''}>${v===undefined?'':isv&&isUnk(v)?'( )':v}${isv?`<i class="vv" data-vv="${v}"></i>`:''}</div>`};
+  let s=dc?'':`<div class="info" id="time" style="grid-area:1/1/${H+1}/${H+1}"></div>`;
+  if(dc)for(let r=0;r<H;r++)for(let c=0;c<H;c++){
+    const ed=(c===H-1?' vr':'')+(r===H-1?' hb':'');
+    s+=r===c?cell(dc,r,`${r+1}/${r+1}`,ed,'d0'):`<div class="cl${Math.abs(r-c)===1?' dgx':''}${ed}" style="grid-area:${r+1}/${c+1}"></div>`;
+  }
+  for(let j=0;j<w;j++){
+    const vc=(j+1)%5==0&&j<w-1?' vr':'';
+    for(let k=0;k<H;k++)s+=cell(cc[j],k,`${k+1}/${H+j+1}`,vc+(k==H-1?' hb':''),'c'+j);
+  }
+  for(let i=0;i<h;i++){
+    const hb=(i+1)%5==0&&i<h-1?' hb':'';
+    for(let k=0;k<H;k++)s+=cell(rc[i],k,`${H+i+1}/${k+1}`,hb+(k==H-1?' vr':''),'r'+i);
+    for(let j=0;j<w;j++)s+=`<div class="cell${(j+1)%5==0&&j<w-1?' vr':''}${hb}" style="grid-area:${H+i+1}/${H+j+1}" data-r="${i}" data-c="${j}" role="gridcell"></div>`;
+  }
+  board.innerHTML=s;
+}
+function status(){
+  if(!conAll())return false;
+  for(let i=0;i<h;i++)if(!lineOk(cur[i].map(n1),rc[i]))return false;
+  for(let j=0;j<w;j++)if(!lineOk(col(cur,j).map(n1),cc[j]))return false;
+  if(dc){const n=Math.min(w,h);if(!lineOk(Array.from({length:n},(_,a)=>n1(cur[a][a])),dc))return false}
+  return true;
+}
+function update(){
+  board.querySelectorAll('.cell').forEach(el=>{const v=cur[el.dataset.r][el.dataset.c];el.classList.toggle('f',v===1);el.classList.toggle('x',v===2);el.classList.toggle('pf',v===3);el.classList.toggle('px',v===4);el.classList.toggle('lk',isLk(+el.dataset.r,+el.dataset.c))});
+  board.querySelectorAll('[data-vv]').forEach(e=>e.textContent=vv[e.dataset.vv]);
+  filled=cur.flat().filter(v=>v===1||v===3).length;info();
+}
+function info(){
+  if(!def)return;
+  const s=`${nm(def)} · ${tr('time')} ${tstr} · ${tr('filled')(filled)} · ${tr('tries')(tries)}`;
+  $('#ibar').textContent=s;const e=$('#time');if(e){e.textContent=H>=2?tstr:'';e.title=s}
+}
+function startTimer(){if(!timer&&!won){t0=Date.now();timer=setInterval(tick,500)}}
+function tick(){const s=Math.floor((Date.now()-t0)/1000);tstr=String(Math.floor(s/60)).padStart(2,'0')+':'+String(s%60).padStart(2,'0');info()}
+function apply(el){
+  if(won||!paint)return;
+  const r=+el.dataset.r,c=+el.dataset.c,v=n1(cur[r][c]);
+  if(isLk(r,c))return;
+  if(paint.to===0&&v!==paint.m)return;
+  if(paint.to!==0&&v!==0)return;
+  if(!paint.pushed){pushUndo();paint.pushed=true}
+  cur[r][c]=paint.to;startTimer();update();
+}
+board.addEventListener('pointerdown',e=>{
+  const t=e.target.closest('.cell');if(!t||won)return;
+  e.preventDefault();
+  if(isLk(+t.dataset.r,+t.dataset.c))return;
+  const m=e.button===2?2:mode;
+  paint={m,to:n1(cur[t.dataset.r][t.dataset.c])===m?0:m};
+  apply(t);
+});
+board.addEventListener('contextmenu',e=>e.preventDefault());
+board.addEventListener('click',e=>{
+  const t=e.target.closest('.cl[data-k]');if(!t||won)return;
+  const k=t.dataset.k;pushUndo();marks.has(k)?marks.delete(k):marks.add(k);t.classList.toggle('ok');
+});
+document.addEventListener('pointermove',e=>{
+  if(!paint)return;
+  const t=document.elementFromPoint(e.clientX,e.clientY);
+  if(t&&t.classList.contains('cell'))apply(t);
+});
+addEventListener('pointerup',()=>paint=null);
+addEventListener('pointercancel',()=>paint=null);
+function adjust(k,d){
+  if(won||!(k in vv))return;
+  const v=Math.max(vr[k][0],Math.min(vr[k][1],vv[k]+d));
+  if(v===vv[k])return;
+  pushUndo();vv[k]=v;startTimer();renderVars();update();
+}
+$('#side').onclick=e=>{const b=e.target.closest('button');if(b)adjust(b.dataset.v,+b.dataset.d)};
+board.addEventListener('wheel',e=>{
+  const t=e.target.closest('.cl.v');if(!t)return;
+  e.preventDefault();
+  wacc+=e.deltaY*(e.deltaMode===1?33:1);
+  if(Math.abs(wacc)>=50){adjust(t.dataset.var,wacc<0?1:-1);wacc=0}
+},{passive:false});
+$('#submit').onclick=()=>{
+  if(won)return;
+  tries++;
+  if(status()){
+    won=true;clearInterval(timer);board.classList.add('win');$('#submit').disabled=true;
+    $('#msg').textContent=tr('win')(tstr,tries);
+  }else $('#msg').textContent=tr('fail')(Object.keys(vars).length>0);
+  info();
+};
+function setMode(m){mode=m;$('#mfill').setAttribute('aria-pressed',m===1);$('#mx').setAttribute('aria-pressed',m===2)}
+$('#mfill').onclick=()=>setMode(1);$('#mx').onclick=()=>setMode(2);
+$('#again').onclick=load;pick.onchange=load;
+function applyLang(){
+  document.documentElement.lang=lang==='zh'?'zh-CN':'en';
+  document.querySelectorAll('[data-k]').forEach(e=>{if(tr(e.dataset.k)&&!e.classList.contains('cl'))e.textContent=tr(e.dataset.k)});
+  $('#lang').textContent=lang==='zh'?'EN':'中文';
+  fillPick(def?def.id:'heart5');setSub();renderVars();info();
+  if(won)$('#msg').textContent=tr('win')(tstr,tries);
+}
+$('#lang').onclick=()=>{lang=lang==='zh'?'en':'zh';applyLang()};
+addEventListener('resize',()=>{if(def)build(),update()});
+$('#load').onclick=()=>$('#file').click();
+$('#file').onchange=async e=>{
+  let last;
+  for(const f of e.target.files){
+    try{
+      for(const m of [].concat(JSON.parse(await f.text()))){
+        const gr=m.grid;
+        if(!gr||!gr.length||!gr.every(r=>r.length===gr[0].length))continue;
+        const label=(m.name||f.name.replace(/\.json$/i,''))+' '+gr[0].length+'×'+gr.length;
+        const id='u'+(++uid);D.push({id,zh:label,en:label,g:gr,vars:m.vars,sets:m.sets,clue:m.clue,hideZero:m.hideZero,given:m.given,diag:m.diag});last=id;
+      }
+    }catch(_){}
+  }
+  if(last){fillPick(last);load()}else $('#msg').textContent=tr('nomap');
+  e.target.value='';
+};
+// ===== undo / redo (Z) =====
+// Snapshots of the player's marks, variable values and struck-out clues. One drag = one step; a new puzzle or restart starts a fresh history.
+let undoStack=[],redoStack=[],undoCur=null;
+const snapGame=()=>({cur:cur.map(r=>r.slice()),vv:{...vv},marks:[...marks]});
+function undoSync(){if(undoCur!==cur){undoStack=[];redoStack=[];undoCur=cur}}
+function pushUndo(){undoSync();undoStack.push(snapGame());if(undoStack.length>500)undoStack.shift();redoStack=[]}
+function restoreGame(s){
+  cur.length=0;s.cur.forEach(r=>cur.push(r.slice()));
+  Object.keys(vv).forEach(k=>{if(k in s.vv)vv[k]=s.vv[k]});
+  marks.clear();s.marks.forEach(k=>marks.add(k));
+  board.querySelectorAll('.cl[data-k]').forEach(el=>el.classList.toggle('ok',marks.has(el.dataset.k)));
+  renderVars();update();
+}
+function undo(){if(won)return;undoSync();if(!undoStack.length)return;redoStack.push(snapGame());restoreGame(undoStack.pop())}
+function redo(){if(won)return;undoSync();if(!redoStack.length)return;undoStack.push(snapGame());restoreGame(redoStack.pop())}
+document.addEventListener('keydown',e=>{
+  const ae=document.activeElement,typing=ae&&(ae.tagName==='TEXTAREA'||(ae.tagName==='INPUT'&&!/^(checkbox|radio|button|file)$/.test(ae.type)));
+  if(typing||e.altKey)return;
+  const mod=e.ctrlKey||e.metaKey,act=e.code==='KeyZ'?(e.shiftKey?'redo':'undo'):(e.code==='KeyY'&&mod?'redo':null);
+  if(!act)return;
+  e.preventDefault();act==='undo'?undo():redo();
+});
+fillPick('heart5');applyLang();load();
+</script>
+</body>
+</html>

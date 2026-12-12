@@ -1,0 +1,838 @@
+<!doctype html>
+<html lang="zh-CN">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>数织地图编辑器</title>
+<style>
+:root{--bg:#eceff4;--panel:#fff;--ink:#1b2557;--mute:#66708f;--line:#c9cfe0;--thick:#1b2557;--fill:#1b2557;--hd:#e1e6f4;--win:#e0a526;--cross:#c8431f;--var:#b46c00;box-sizing:border-box;padding-top:env(safe-area-inset-top,0px);padding-bottom:env(safe-area-inset-bottom,0px)}
+@media (prefers-color-scheme:dark){:root:not([data-theme="light"]){color-scheme:dark;--bg:#0f1430;--panel:#171d44;--ink:#e6e9fa;--mute:#8d96c0;--line:#2c3566;--thick:#8d96c0;--fill:#e6e9fa;--hd:#1f2752;--cross:#ff8a63;--var:#ffc857}}
+:root[data-theme="dark"]{color-scheme:dark;--bg:#0f1430;--panel:#171d44;--ink:#e6e9fa;--mute:#8d96c0;--line:#2c3566;--thick:#8d96c0;--fill:#e6e9fa;--hd:#1f2752;--cross:#ff8a63;--var:#ffc857}
+*,*::before,*::after{box-sizing:inherit}
+body{margin:0;background:var(--bg);color:var(--ink);font-family:system-ui,-apple-system,"Segoe UI","Microsoft YaHei","PingFang SC",sans-serif;display:flex;justify-content:center}
+main{width:100%;max-width:1100px;padding:20px 14px 40px}
+h1{font-size:1.7rem;font-weight:800;margin:0 0 4px}
+h2{font-size:1.05rem;margin:0 0 10px}
+h3{font-size:.95rem;margin:16px 0 6px}
+p.sub{margin:0 0 14px;color:var(--mute);font-size:.92rem;line-height:1.5;max-width:70ch}
+.bar{display:flex;flex-wrap:wrap;gap:8px;align-items:center;margin-bottom:10px}
+select,button,input{font:inherit;font-size:.92rem;color:var(--ink);background:var(--panel);border:1.5px solid var(--line);border-radius:8px;padding:8px 12px}
+button,label{cursor:pointer}
+button:hover{border-color:var(--ink)}
+button:focus-visible,input:focus-visible{outline:3px solid var(--win);outline-offset:2px}
+input[type=text]{width:11em}
+input.num{width:4.2em;text-align:center;padding:6px 4px}
+input.nm{width:3em;text-align:center;padding:6px 4px;font-style:italic;font-weight:800;color:var(--var)}
+input[type=checkbox]{padding:0;accent-color:var(--ink)}
+.layout{display:flex;gap:16px;align-items:flex-start;flex-wrap:wrap}
+.left{flex:1 1 520px;min-width:0}
+.side{flex:0 0 290px;width:290px;max-width:100%;background:var(--panel);border:1.5px solid var(--line);border-radius:12px;padding:14px;position:sticky;top:12px;font-size:.9rem}
+@media (max-width:900px){.side{flex:1 1 100%;width:100%;position:static}}
+.wrap{background:var(--panel);border:1.5px solid var(--line);border-radius:12px;padding:12px;overflow-x:auto}
+#board{display:grid;width:max-content;margin:0;touch-action:none;user-select:none;-webkit-user-select:none}
+.cl{position:relative;width:var(--c);height:var(--c);display:grid;place-items:center;background:var(--hd);border-right:1px solid var(--line);border-bottom:1px solid var(--line);font-size:calc(var(--c)*.5);font-weight:600;cursor:pointer}
+.cl.v{color:var(--var);font-style:italic;font-weight:800}
+.cl.bad{box-shadow:inset 0 0 0 2px var(--cross)}
+.cl:hover{background:var(--line)}
+.vv{position:absolute;right:2px;bottom:0;font-size:calc(var(--c)*.3);font-style:normal;font-weight:700;color:var(--mute);line-height:1.1}
+.sel{outline:3px solid var(--win);outline-offset:-3px;z-index:1}
+.info{display:grid;place-items:center;font-weight:800;font-size:calc(var(--c)*.42);color:var(--mute);border-right:2px solid var(--thick);border-bottom:2px solid var(--thick);text-align:center;line-height:1.2}
+.cell{width:var(--c);height:var(--c);border-right:1px solid var(--line);border-bottom:1px solid var(--line);cursor:pointer}
+.cell.f{background-color:var(--fill);background-image:repeating-linear-gradient(0deg,transparent 0 3px,rgba(128,128,128,.28) 3px 4px),repeating-linear-gradient(90deg,transparent 0 3px,rgba(128,128,128,.28) 3px 4px)}
+.cell{position:relative}
+.cell.gf.lk{background-color:var(--win);background-image:none}
+
+.cell.gx.lk{background-color:var(--win);background-image:repeating-linear-gradient(45deg,transparent 0 4px,rgba(0,0,0,.18) 4px 5px)}
+.cell.gx.lk::after{color:#3a2a00}
+.cell.gx::after{content:"×";position:absolute;inset:0;display:grid;place-items:center;color:var(--cross);font-weight:800;font-size:calc(var(--c)*.7)}
+.vr{border-right:2px solid var(--thick)!important}
+.hb{border-bottom:2px solid var(--thick)!important}
+.vn{font-weight:800;color:var(--var);font-style:italic;font-size:1.1rem}
+.mute{color:var(--mute)}
+.kv{display:grid;grid-template-columns:auto 1fr;gap:4px 10px;margin-bottom:10px}
+.kv span{color:var(--mute)}
+.row{display:flex;gap:6px;align-items:center;flex-wrap:wrap;margin:8px 0}
+pre{background:var(--hd);border-radius:8px;padding:8px;margin:6px 0 0;font-size:.8rem;white-space:pre-wrap;word-break:break-all}
+summary{cursor:pointer;color:var(--mute);margin-top:12px}
+.ov{margin:4px 0;line-height:1.5}
+.plane{position:relative;height:min(72vh,760px);min-height:420px;padding:0;overflow:hidden;cursor:grab;touch-action:none;background-image:radial-gradient(var(--line) 1px,transparent 1px);background-size:24px 24px}
+.plane.pan{cursor:grabbing}
+.cl.dgx{background-image:linear-gradient(to top right,transparent calc(50% - 1px),var(--thick) calc(50% - 1px),var(--thick) calc(50% + 1px),transparent calc(50% + 1px));cursor:pointer}
+.modal{position:fixed;inset:0;background:rgba(0,0,0,.5);display:grid;place-items:center;z-index:30}
+.modal[hidden]{display:none}
+.modal .box{background:var(--panel);border:1.5px solid var(--ink);border-radius:12px;padding:16px;width:min(560px,92vw);max-height:82vh;overflow:auto}
+.modal .row button{min-width:7em}
+#world{position:absolute;left:0;top:0;transform-origin:0 0}
+#board{position:absolute}
+.fit{position:absolute;right:10px;top:10px;z-index:5;padding:6px 12px}
+.sols{display:flex;flex-wrap:wrap;gap:12px;margin-top:10px}
+.sol{background:var(--panel);border:1.5px solid var(--line);border-radius:10px;padding:8px}
+.sol .st{font-size:.8rem;color:var(--mute);margin-bottom:6px}
+.mg{display:grid;gap:1px;background:var(--line)}
+.mg i{background:var(--panel);width:var(--m);height:var(--m)}
+.mg i.on{background:var(--fill)}
+.mg i.df{outline:2px solid var(--cross);outline-offset:-2px;position:relative}
+#msg{min-height:1.6em;margin:12px 0 0;font-weight:700}
+.hint{color:var(--mute);font-size:.85rem;margin-top:6px;line-height:1.55}
+#menu{position:fixed;z-index:20;background:var(--panel);border:1.5px solid var(--ink);border-radius:10px;padding:8px;width:236px}
+#menu[hidden]{display:none}
+.mt{display:grid;grid-template-columns:repeat(7,1fr);gap:4px}
+.mt button{padding:5px 0;font-style:italic;font-weight:700;color:var(--var)}
+.mt2{margin-top:8px;display:flex;gap:8px;align-items:center;justify-content:space-between;font-size:.85rem}
+.mt2 button{padding:5px 8px}
+</style>
+</head>
+<body>
+<main>
+  <h1 data-k="title"></h1>
+  <p class="sub" data-k="sub"></p>
+  <div class="bar">
+    <input type="text" id="name" aria-label="Map name">
+    <label><span data-k="cols"></span> <input class="num" id="iw" type="text" inputmode="numeric" min="1" max="40" value="10"></label>
+    <label><span data-k="rows"></span> <input class="num" id="ih" type="text" inputmode="numeric" min="1" max="40" value="10"></label>
+    <button id="apply" data-k="apply"></button>
+    <button id="clear" data-k="clear"></button>
+    <button id="inv" data-k="inv"></button>
+    <label><input type="checkbox" id="zero"> <span data-k="zero"></span></label>
+    <button id="lang">EN</button>
+  </div>
+  <div class="bar">
+    <button id="check" data-k="check"></button>
+    <button id="export" data-k="export"></button>
+    <button id="import" data-k="import"></button><input type="file" id="file" accept=".json,application/json" hidden>
+  </div>
+  <div class="layout">
+    <div class="left">
+      <div class="wrap plane" id="plane"><button class="fit" id="gear" data-k="settings"></button><div id="world"><div id="board" aria-label="Map editor board"></div></div></div>
+      <p id="msg" role="status"></p>
+      <div class="sols" id="sols"></div>
+      <p class="hint" data-k="hint"></p>
+    </div>
+    <aside class="side" id="side"></aside>
+  </div>
+  <div id="menu" hidden></div>
+</main>
+<script>
+const T={
+zh:{title:'数织地图编辑器',sub:'先画出图案，线索会自动生成；再把题头里的数字改成变量，做成 Plus 关卡。完成后导出 .json，在游戏里点“导入地图”就能玩。',cols:'列数',rows:'行数',apply:'应用尺寸',clear:'清空',inv:'反色',zero:'隐藏空行/列的 0',check:'检查可解性',export:'导出 .json',import:'导入 .json',hint:'点击或拖动涂格。点题头格，右侧状态栏会显示它的信息，并可在那里开启变量、改名、设置范围。悬停或选中题头格后：Enter 开启/关闭变量，Shift+Enter 在其后插入值为 0 的变量，Shift+/（即 ?）开启/关闭未知 ( )（没有名字、和其他格互不相关的变量），退格恢复数字；已经是变量或未知的格子，按字母键 a–z（小键盘 1–9 对应 a–i）可以改名。题图格上按 F / X / L 设置预置涂色 / 预置禁地 / 锁定。这些键都能在“⚙ 快捷键”里修改。右键也能操作。数字框上滚动滚轮可调整数值，改尺寸要点“应用尺寸”。红框表示线索与图案不一致。右键点题图格（或在状态栏里），可以把它设为预置涂色或预置禁地 ×，并选择是否锁定：锁定的显示为黄色，玩家不能擦掉；没锁的和玩家自己涂的一样，可以擦掉。棋盘放在一块可拖动的平面上：在空白处（或用鼠标中键）拖动可平移，滚轮缩放；Shift+数字 1–9 保存镜头，数字 1–9 回到镜头。题图位置固定不动，题头往左和往上长。点击左上角的信息区，可以开启“斜向”线索。按 Z（或 Ctrl+Z）撤回，Shift+Z（或 Ctrl+Y）重做；Z 已用于撤回，要把变量改名为 z，请用状态栏里的名称框。选中变量格后，状态栏里可以写“限定”（如 >2、≠b、∈A、奇、(1,5]），集合在状态栏底部定义；选中任何题头格，都可以在“线索文本”里直接输入整条线索，支持循环节 [3,2,1]x3。',nameph:'我的地图',empty:'地图是空的，先涂几格吧。',yes:'只靠逻辑推理就能得出唯一答案（图形和变量都唯一），玩家不需要猜。👍',no:'无法只靠逻辑推理得出唯一答案。可能有多个解，或需要猜测；试着改几格，或缩小变量范围。',multi:n=>`有 ${n} 组不同的变量取值都能解出，答案不唯一。玩家满足所有线索就算通关，所以仍然可玩。`,exported:'已导出 ',bad:'读取失败。请使用 40×40 以内的矩形地图。',conflict:(L,a,b)=>`变量 ${L} 的值是 ${a}，而这里是 ${b}，同一个变量的值必须相等，不能用 ${L}。`,mismatch:n=>`有 ${n} 条线索与图案不一致（红框）。请修改图案，或把那一行/列恢复数字。`,outrange:k=>`变量 ${k} 的答案不在你设置的范围内。`,toomany:p=>`变量取值组合有 ${p} 种，太多了。请缩小变量范围。`,timeout:'检查超时，结果不完整。请缩小变量范围后再试。',insert:'插入到其后（值为 0）',toNum:'恢复数字',
+insp:'状态栏',selHint:'点击题头格或题图格，这里会显示它的信息。',row:'行',col:'列',item:n=>`第 ${n} 项`,blank:'空白格',numT:'数字',varT:'变量',pos:'位置',type:'类型',value:'值',state:'状态',on:'涂色',off:'空',rowClue:'行线索',colClue:'列线索',varTog:'变量',name:'名称',rngTog:'启用范围',effRange:'未启用范围，按',insVar:'插入变量（值为 0）',debug:'调试',overview:'变量总览',unlim:'未限定',times:n=>`出现 ${n} 处`,badname:'变量名只能是一个小写字母 a–z。',unkT:'未知',unkTog:'未知 ( )（匿名变量）',undone:'已撤回。',redone:'已重做。',undoNone:'没有可以撤回的操作。',redoNone:'没有可以重做的操作。',lockT:'锁定（玩家不能擦掉）',lockS:'（锁定）',freeS:'（可擦）',stop:'停止检查',solT:n=>`解 ${n}`,progress:(a,b,s)=>`检查中… 已检查 ${a} 组变量取值（最多 ${b} 组），已找到 ${s} 个解。点“停止检查”可中止。`,stopped:n=>`已停止，结果不完整（已找到 ${n} 个解）。`,none:'没有找到解：线索互相矛盾，或预置格、变量范围排除了所有答案。',uniqueLogic:'唯一解，只靠逐行逐列的推理就能得出，不需要猜测。👍',uniqueGuess:'唯一解，但只靠逐行逐列的推理不够，需要试探才能得出。',multiN:n=>`有 ${n} 个解，答案不唯一，已显示在下方（红框是和解 1 不同的格子）。玩家满足所有线索就算通关，所以仍然可玩。`,moreThan:'解多于 6 个，只显示前 6 个（红框是和解 1 不同的格子）。答案很不唯一，建议加规则或预置格。',settings:'⚙ 快捷键',kbT:'快捷键设置',kbHint:'只包含各特殊规则的操作。点一个按钮，再按下新的按键；Esc 取消。题头格上，字母键 a–z（小键盘 1–9 对应 a–i）只在这个格子已经是未知时才会改它的名字，所以不会占用别的快捷键。',camT:'镜头',camD:'保存镜头的修饰键（修饰键+数字 1–9 保存，单按数字 1–9 回到镜头。浏览器会占用 Ctrl+数字，所以默认用 Shift）',kbReset:'恢复默认',kbClose:'关闭',kbPress:'按下新按键…',kbDup:n=>`这个按键已被「${n}」使用。`,camSaved:d=>`已保存镜头 ${d}`,camNone:d=>`镜头 ${d} 还没有保存。`,infoT:'信息区',size:'尺寸',filledN:'已涂格数',diagT:'斜向（作用于主对角线）',diagD:'开启后，信息区被用作斜向线索：左上到右下的格子放线索，管辖题图左上到右下的对角线；带斜线的格子是“正斜向”标记。不开启时，信息区只是普通的信息区。',diagShort:'斜向',given:'预置',gFill:'预置涂色',gX:'预置禁地 ×',gNone:'无',conT:'限定',conPh:'如 >2, ≠b, ∈A, 奇, (1,5]',conD:'可写多条，用逗号隔开：比较 > < ≥ ≤ = ≠（右边可以是数字或变量）、∈A / ∉A（集合）、奇 / 偶、区间如 (1,5] 或 [2,4)。',conBad:p=>`看不懂这条限定：${p}`,conNoVar:v=>`限定里的变量 ${v} 不存在。`,conSelf:'限定不能和自己比较。',consbad:k=>`变量 ${k} 的答案不满足它的限定。`,setsT:'集合',setAdd:'添加/更新',setBad:'集合名只能是一个大写字母 A–Z（R、N 是内置集合，不能用）。',setBadEl:'集合元素必须是 0–99 的整数，用逗号隔开。',clueTxt:'线索文本',clueTxtD:'可直接输入整条线索：数字、小写字母，? 表示未知；方括号加次数表示循环节，如 5,6,[3,2,1]x3,9,8（也可以写 [3,2,1]₃），会自动展开。',clueTxtBad:'线索文本看不懂：只能有数字、小写字母、?、逗号或空格，方括号要配对。',clueTxtMis:'这条线索全是数字，但和图案算出的结果不同；线索必须和图案一致。',locked:'这是预置格，不能直接涂改。请先在状态栏或右键菜单里取消预置。'},
+en:{title:'Digital Weaving Editor',sub:'Paint the picture and the clues are made for you; then turn header numbers into variables to make a Plus level. Export a .json and load it in the game with “Load map”.',cols:'Columns',rows:'Rows',apply:'Apply size',clear:'Clear',inv:'Invert',zero:'Hide 0 on empty lines',check:'Check solvable',export:'Export .json',import:'Import .json',hint:'Click or drag to paint. Click a header cell and the side panel shows its info, where you can enable a variable, rename it and set a range. Hover or select a header cell: Enter toggles a variable, Shift+Enter inserts a 0-valued variable after it, Shift+/ (?) toggles an anonymous unknown ( ), Backspace restores the number; on a variable or unknown, a–z (numpad 1–9 for a–i) renames it. On a grid cell, F / X / L set a preset fill / forbidden × / lock. All of these can be changed in “⚙ Keys”. Right-click works too. Scroll over a number box to change it; a new size needs “Apply size”. A red outline means the clue does not match the picture. Right-click a grid cell (or use the side panel) to preset it as filled or forbidden ×, locked (shown in yellow; players cannot erase it) or unlocked (looks like the player’s own mark; erasable). The board sits on a draggable plane: drag empty space (or use the middle mouse button) to pan, scroll to zoom; Shift+digit 1–9 saves a view and a bare digit 1–9 returns to it. The grid stays put; headers grow up and to the left. Click the info area in the top-left corner to switch on a diagonal clue. Press Z (or Ctrl+Z) to undo and Shift+Z (or Ctrl+Y) to redo; since Z now means undo, rename a variable to z with the name box in the side panel.',nameph:'My map',empty:'The map is empty. Paint some squares first.',yes:'Exactly one answer, found by logic alone (picture and variables), so players never need to guess. 👍',no:'Not solvable by logic alone. It may have several solutions or need guessing; change a few squares or narrow the variable ranges.',multi:n=>`${n} different variable settings all work, so the answer is not unique. Players win by satisfying every clue, so it is still playable.`,exported:'Exported ',bad:'Could not read that map. Use a rectangle up to 40×40.',conflict:(L,a,b)=>`Variable ${L} is ${a}, but this entry is ${b}. One variable must have one value, so ${L} cannot be used here.`,mismatch:n=>`${n} clue line(s) do not match the picture (red outline). Fix the picture or restore those lines to numbers.`,outrange:k=>`The answer of variable ${k} is outside the range you set.`,toomany:p=>`${p} variable combinations is too many. Narrow the ranges.`,timeout:'The check timed out; the result is incomplete. Narrow the variable ranges and retry.',insert:'Insert after (worth 0)',toNum:'Restore number',
+insp:'Inspector',selHint:'Click a header cell or a grid cell to see its info here.',row:'Row',col:'Col',item:n=>`item ${n}`,blank:'blank cell',numT:'number',varT:'variable',pos:'Position',type:'Type',value:'Value',state:'State',on:'filled',off:'empty',rowClue:'Row clue',colClue:'Column clue',varTog:'Variable',name:'Name',rngTog:'Enable range',effRange:'No range set; using',insVar:'Insert variable (worth 0)',debug:'Debug',overview:'Variables',unlim:'unrestricted',times:n=>`used ${n}×`,badname:'A variable name is one lowercase letter a–z.',unkT:'unknown',unkTog:'Unknown ( ) (anonymous variable)',undone:'Undone.',redone:'Redone.',undoNone:'Nothing to undo.',redoNone:'Nothing to redo.',lockT:'Locked (players cannot erase it)',lockS:' (locked)',freeS:' (erasable)',stop:'Stop check',solT:n=>`Solution ${n}`,progress:(a,b,s)=>`Checking… ${a} variable settings tried (at most ${b}), ${s} solution(s) found. Press “Stop check” to abort.`,stopped:n=>`Stopped; the result is incomplete (${n} solution(s) found).`,none:'No solution found: the clues contradict each other, or presets / variable ranges rule out every answer.',uniqueLogic:'Exactly one solution, reachable by line-by-line reasoning alone, no guessing. 👍',uniqueGuess:'Exactly one solution, but line-by-line reasoning is not enough; trial and error is needed.',multiN:n=>`${n} solutions, so the answer is not unique; they are shown below (red outlines differ from solution 1). Players win by satisfying every clue, so it is still playable.`,moreThan:'More than 6 solutions; only the first 6 are shown (red outlines differ from solution 1). Add rules or presets to narrow it down.',settings:'⚙ Keys',kbT:'Hotkey settings',kbHint:'Only actions of the special rules. Click a button, then press the new key; Esc cancels. On a header cell, letters a–z (numpad 1–9 for a–i) only rename a cell that is already an unknown, so they never take up other hotkeys.',camT:'Camera',camD:'Modifier for saving a view (modifier+digit 1–9 saves, a bare digit 1–9 returns to it. Browsers reserve Ctrl+digit, so Shift is the default)',kbReset:'Reset to defaults',kbClose:'Close',kbPress:'Press a key…',kbDup:n=>`That key is already used by “${n}”.`,camSaved:d=>`View ${d} saved`,camNone:d=>`View ${d} is empty.`,infoT:'Info area',size:'Size',filledN:'Filled squares',diagT:'Diagonal (governs the main diagonal)',diagD:'When on, the info area is used as a diagonal clue: its top-left to bottom-right cells hold the clue for the grid’s main diagonal, and the slashed cells mark it as a “positive diagonal”. When off, the info area is just an info area.',diagShort:'Diagonal',given:'Preset',gFill:'Preset fill',gX:'Preset forbidden ×',gNone:'None',conT:'Constraint',conPh:'e.g. >2, ≠b, ∈A, odd, (1,5]',conD:'Several allowed, separated by commas: comparisons > < ≥ ≤ = ≠ (right side is a number or a variable), ∈A / ∉A (sets), odd / even, intervals like (1,5] or [2,4).',conBad:p=>`Cannot read this constraint: ${p}`,conNoVar:v=>`Variable ${v} in the constraint does not exist.`,conSelf:'A constraint cannot compare a variable with itself.',consbad:k=>`The answer of variable ${k} breaks its constraint.`,setsT:'Sets',setAdd:'Add / update',setBad:'A set name is one capital letter A–Z (R and N are built in).',setBadEl:'Set elements must be integers 0–99, separated by commas.',clueTxt:'Clue text',clueTxtD:'Type the whole clue: numbers, lowercase letters, ? for an unknown; brackets plus a count make a loop, e.g. 5,6,[3,2,1]x3,9,8 (or [3,2,1]₃). It is expanded for you.',clueTxtBad:'Cannot read the clue text: only digits, lowercase letters, ?, commas or spaces; brackets must pair up.',clueTxtMis:'This clue is all numbers but differs from what the picture gives; a clue must match the picture.',locked:'This is a preset square and cannot be painted over. Remove the preset in the side panel or right-click menu first.'}};
+const $=s=>document.querySelector(s),board=$('#board'),menu=$('#menu'),MAXN=40;
+let lang='zh',w=10,h=10,Hres=3,needFit=true,diag=false,hoverCell=null,hoverInfo=false,vz=1,vx=0,vy=0,pan=null,spaceDown=false,g=[],gv=[],ov={},vars={},sets={},hideZero=false,paint=null,hover=null,sel=null,lx=0,ly=0,H=1;
+const tr=k=>T[lang][k],say=t=>$('#msg').textContent=t;
+
+function runs(a){const r=[];let c=0;for(const v of a){if(v===1)c++;else if(c){r.push(c);c=0}}if(c)r.push(c);return r.length?r:[0]}
+const col=(m,j)=>m.map(r=>r[j]);
+const same=(a,b)=>a.length===b.length&&a.every((v,i)=>v===b[i]);
+const lineRuns=k=>k[0]==='r'?runs(g[+k.slice(1)]):k[0]==='d'?runs(g.slice(0,Math.min(w,h)).map((r,i)=>r[i])):runs(col(g,+k.slice(1)));
+const clueOf=k=>ov[k]||lineRuns(k);
+const resolve=(cl,val)=>{const o=cl.map(v=>typeof v==='string'?(val[v]||0):v).filter(v=>v>0);return o.length?o:[0]};
+const ansOf=()=>Object.fromEntries(Object.entries(vars).map(([k,o])=>[k,o.v]));
+const allKeys=()=>[...Array(h).keys()].map(i=>'r'+i).concat([...Array(w).keys()].map(j=>'c'+j),diag?['d0']:[]);
+const isBad=k=>!!ov[k]&&!same(resolve(ov[k],ansOf()),lineRuns(k));
+const maxV=()=>Math.max(w,h);
+// ===== constraints (限定), sets (集合), loops (循环节). Constraint strings are canonical: >2 <=a !=b ∈A !∈A ∈N* 奇 偶 ∈(2,5] =====
+const esc=s=>String(s).replace(/&/g,'&amp;').replace(/</g,'&lt;').replace(/>/g,'&gt;').replace(/"/g,'&quot;');
+const fmtCon=c=>c.replace('>=','≥').replace('<=','≤').replace('!=','≠').replace('!∈','∉');
+function splitCons(t){const o=[];let d=0,cur='';for(const ch of String(t)){
+  if('([（'.includes(ch))d++;else if(')]）'.includes(ch))d=Math.max(0,d-1);
+  if(d===0&&',，;；、'.includes(ch)){o.push(cur);cur=''}else cur+=(ch==='，'?',':ch)}
+  o.push(cur);return o.map(x=>x.trim()).filter(Boolean)}
+function parseCon(t){
+  const s=String(t).replace(/\s+/g,'').replace(/（/g,'(').replace(/）/g,')').replace(/≥/g,'>=').replace(/≤/g,'<=').replace(/≠/g,'!=').replace(/==/g,'=').replace(/^(不属于|notin|!in|∉)/i,'!∈').replace(/^(属于|in)/i,'∈');
+  let m=/^(>=|<=|!=|>|<|=|!)(\d{1,3}|[a-z])$/.exec(s);
+  if(m)return (m[1]==='!'?'!=':m[1])+m[2];
+  m=/^(!?)∈?(奇|偶|odd|even)$/i.exec(s);
+  if(m)return (/奇|odd/i.test(m[2])!==!!m[1])?'奇':'偶';
+  m=/^(!?)∈(N\*|[A-Z])$/.exec(s);
+  if(m)return m[1]+'∈'+m[2];
+  m=/^(!?)∈?([\(\[])(\d{1,3}),(\d{1,3})([\)\]])$/.exec(s);
+  if(m&&+m[3]<=+m[4])return m[1]+'∈'+m[2]+m[3]+','+m[4]+m[5];
+  return null;
+}
+// true / false, or null when it cannot be decided yet (the other variable has no value)
+function evalCon(c,x,val,S){
+  if(c==='奇')return x%2===1;if(c==='偶')return x%2===0;
+  let m=/^(>=|<=|!=|>|<|=)(\d+|[a-z])$/.exec(c);
+  if(m){const r=/^\d/.test(m[2])?+m[2]:val[m[2]];if(r===undefined)return null;
+    return m[1]==='>'?x>r:m[1]==='<'?x<r:m[1]==='>='?x>=r:m[1]==='<='?x<=r:m[1]==='='?x===r:x!==r}
+  m=/^(!?)∈(N\*|[A-Z])$/.exec(c);
+  if(m){const ok=m[2]==='N*'?x>0:(m[2]==='R'||m[2]==='N')?true:((S||{})[m[2]]||[]).includes(x);return m[1]?!ok:ok}
+  m=/^(!?)∈([\(\[])(\d+),(\d+)([\)\]])$/.exec(c);
+  if(m){const a=+m[3],b=+m[4],ok=(m[2]==='['?x>=a:x>a)&&(m[5]===']'?x<=b:x<b);return m[1]?!ok:ok}
+  return null;
+}
+const consOk=val=>{for(const k in vars){if(!(k in val))continue;for(const c of vars[k].cons||[])if(evalCon(c,val[k],val,sets)===false)return false}return true};
+const conProblem=()=>{const A=ansOf();for(const k in vars)for(const c of vars[k].cons||[])if(evalCon(c,A[k],A,sets)===false)return tr('consbad')(isUnk(k)?'( )':k);return null};
+function setCons(k,txt){
+  const out=[];
+  for(const p of splitCons(txt)){
+    const c=parseCon(p);if(c===null)return say(tr('conBad')(p));
+    const m=/^(?:>=|<=|!=|>|<|=)([a-z])$/.exec(c);
+    if(m){if(m[1]===k)return say(tr('conSelf'));if(!vars[m[1]])return say(tr('conNoVar')(m[1]))}
+    if(!out.includes(c))out.push(c);
+  }
+  vars[k].cons=out;say('');build();
+}
+const expandLoops=a=>a.flatMap(x=>x&&typeof x==='object'?Array.from({length:Math.max(0,Math.min(99,x.n|0))},()=>expandLoops(x.loop||[])).flat():[x]);
+// clue text: numbers, a-z, ?, and loops like [3,2,1]x3 or [3,2,1]₃ (expanded right away)
+function parseClueText(t){
+  const s=String(t).replace(/[₀-₉]+/g,m=>'x'+[...m].map(c=>c.charCodeAt(0)-8320).join('')).replace(/[×*^_]/g,'x');
+  const tk=s.match(/\]x\d+|\]|\[|\d+|[a-z]|\?/g)||[];
+  if(s.replace(/\]x\d+|\]|\[|\d+|[a-z]|\?|[\s,，、]/g,'')!=='')return null;
+  let p=0;
+  const seq=d=>{const o=[];
+    while(p<tk.length){const x=tk[p];
+      if(x==='['){p++;const inner=seq(d+1);if(inner===null||p>=tk.length)return null;const e=tk[p++],n=Math.min(99,e.length>1?+e.slice(2):1);for(let i=0;i<n;i++)o.push(...inner)}
+      else if(x[0]===']'){if(d===0)return null;return o}
+      else{o.push(/^\d/.test(x)?+x:x);p++}
+    }
+    return d===0?o:null};
+  const r=seq(0);return r&&r.length&&r.length<=200?r:null;
+}
+function setClueText(key,txt){
+  const tk=parseClueText(txt);if(!tk)return say(tr('clueTxtBad'));
+  const rn=lineRuns(key);
+  if(!tk.some(x=>typeof x==='string')){
+    if(same(resolve(tk,{}),rn)){delete ov[key];syncVars();say('');build()}else say(tr('clueTxtMis'));
+    return;
+  }
+  const sl=tk.length===rn.length;
+  ov[key]=tk.map((x,i)=>{
+    if(x==='?'){let n=1;while(vars['?'+n])n++;vars['?'+n]={v:sl?rn[i]:0,lo:0,hi:maxV(),rng:false,cons:[]};return '?'+n}
+    if(typeof x==='string'&&!vars[x])vars[x]={v:sl?rn[i]:0,lo:0,hi:maxV(),rng:false,cons:[]};
+    return x});
+  finish(key);
+}
+const conRow=o=>`<div class="row">${tr('conT')} <input type="text" data-act="cons" style="width:11em" value="${esc((o.cons||[]).map(fmtCon).join(', '))}" placeholder="${esc(tr('conPh'))}"></div><div class="mute">${tr('conD')}</div>`;
+const clueTxtRow=b=>`<div class="row">${tr('clueTxt')} <input type="text" data-act="cluetxt" style="width:14em" value="${esc(b.map(x=>isUnk(x)?'?':x).join(' '))}"></div><div class="mute">${tr('clueTxtD')}</div>`;
+const setsHtml=()=>`<h3>${tr('setsT')}</h3>`+Object.keys(sets).sort().map(k=>`<div class="ov"><span class="vn" style="font-style:normal">${k}</span> = {${sets[k].join(', ')}} <button data-act="setdel" data-n="${k}">×</button></div>`).join('')+`<div class="row"><input class="nm" style="font-style:normal" data-act="setname" maxlength="1" placeholder="A"> = { <input type="text" style="width:7em" data-act="setels" placeholder="1,3,5"> } <button data-act="setadd">${tr('setAdd')}</button></div>`;
+function setBtn(b){
+  if(b.dataset.act==='setdel'){delete sets[b.dataset.n];say('');build();return}
+  const nm=((($('#side [data-act="setname"]'))||{}).value||'').trim().toUpperCase(),es=(($('#side [data-act="setels"]'))||{}).value||'';
+  if(!/^[A-Z]$/.test(nm)||nm==='R'||nm==='N')return say(tr('setBad'));
+  const els=[...new Set(es.split(/[,，、\s]+/).filter(Boolean).map(Number))];
+  if(els.some(x=>!Number.isInteger(x)||x<0||x>99))return say(tr('setBadEl'));
+  sets[nm]=els.sort((a,b)=>a-b);say('');build();
+}
+const LO=k=>vars[k].rng?vars[k].lo:0,HI=k=>vars[k].rng?vars[k].hi:maxV();
+const fmt=c=>c.join(' ');
+const freeName=()=>{for(const c of 'xyzabcdefghijklmnopqrstuvw')if(!vars[c])return c;return 'x'};
+const isUnk=t=>typeof t==='string'&&t[0]==='?';   // anonymous unknown: id '?1', '?2', …; each one is its own variable
+const unkName=()=>{let n=1;while(vars['?'+n])n++;return '?'+n};
+const enforce=()=>{for(let i=0;i<h;i++)for(let j=0;j<w;j++){const k=gk(gv[i][j]);if(k==='f')g[i][j]=1;else if(k==='x')g[i][j]=0}};
+const hasGiven=()=>gv.some(r=>r.some(x=>x!=='.'));
+const gk=ch=>'#+'.includes(ch)?'f':'x-'.includes(ch)?'x':'.';
+const glock=ch=>ch==='#'||ch==='x';
+
+function syncVars(){const used=new Set(Object.values(ov).flat().filter(x=>typeof x==='string'));for(const k of Object.keys(vars))if(!used.has(k))delete vars[k];for(const k in vars)if(vars[k].cons)vars[k].cons=vars[k].cons.filter(c=>{const m=/^(?:>=|<=|!=|>|<|=)([a-z])$/.exec(c);return !m||vars[m[1]]})}
+function reset(nw,nh){
+  nw=Math.max(1,Math.min(MAXN,parseInt(nw)||1));nh=Math.max(1,Math.min(MAXN,parseInt(nh)||1));
+  gv=Array.from({length:nh},(_,i)=>Array.from({length:nw},(_,j)=>(gv[i]&&gv[i][j])||'.'));
+  g=Array.from({length:nh},(_,i)=>Array.from({length:nw},(_,j)=>(g[i]&&g[i][j])||0));
+  w=nw;h=nh;needFit=true;
+  for(const k of Object.keys(ov)){const i=+k.slice(1);if(k[0]==='r'?i>=h:i>=w)delete ov[k]}
+  syncVars();$('#iw').value=w;$('#ih').value=h;build();
+}
+function setToken(key,idx,L,how){
+  const base=(ov[key]||lineRuns(key)).slice();
+  if(how!=='rep'&&base.length===1&&base[0]===0){how='rep';idx=0}   // empty line: the letter replaces the 0 instead of adding a row
+  if(how==='rep'&&base[idx]===undefined)return;
+  const v=how==='rep'?(typeof base[idx]==='string'?vars[base[idx]].v:base[idx]):0;
+  if(vars[L]&&vars[L].v!==v)return say(tr('conflict')(L,vars[L].v,v));
+  let ni=idx;
+  if(how==='rep')base[idx]=L;else{ni=how==='after'?idx+1:Math.max(0,idx);base.splice(ni,0,L)}
+  if(!vars[L])vars[L]={v,lo:0,hi:maxV(),rng:false};
+  ov[key]=base;sel={t:'clue',key,idx:ni,k:0};finish(key);
+}
+function clearToken(key,idx){
+  const base=(ov[key]||lineRuns(key)).slice(),t=base[idx];
+  if(typeof t!=='string')return;
+  const v=vars[t].v;if(v>0)base[idx]=v;else base.splice(idx,1);
+  ov[key]=base.length?base:[0];finish(key);
+}
+function finish(key){
+  if(!ov[key].some(x=>typeof x==='string'))delete ov[key];
+  syncVars();say('');build();
+}
+function renameVar(old,nw){
+  if(!/^[a-z]$/.test(nw))return say(tr('badname'));
+  if(nw===old)return;
+  if(vars[nw]){if(vars[nw].v!==vars[old].v)return say(tr('conflict')(nw,vars[nw].v,vars[old].v));delete vars[old]}
+  else{vars[nw]=vars[old];delete vars[old]}
+  for(const k in ov)ov[k]=ov[k].map(x=>x===old?nw:x);
+  for(const k in vars)if(vars[k].cons)vars[k].cons=vars[k].cons.map(c=>c.replace(/^(>=|<=|!=|>|<|=)([a-z])$/,(m,o,v)=>o+(v===old?nw:v)));
+  say('');build();
+}
+
+function build(){
+  const rc=g.map((_,i)=>clueOf('r'+i)),cc=Array.from({length:w},(_,j)=>clueOf('c'+j));
+  const disp=c=>hideZero&&c.length===1&&c[0]===0?[]:c;
+  const dd=diag?disp(clueOf('d0')):[];H=Math.max(1,dd.length,...rc.map(c=>disp(c).length),...cc.map(c=>disp(c).length));
+  const size=30;board.style.left=(-H*size)+'px';board.style.top=(-H*size)+'px';
+  board.style.setProperty('--c',size+'px');
+  board.style.gridTemplateColumns=`repeat(${H+w},var(--c))`;
+  const cell=(clue,k,area,cls,key)=>{
+    const d=disp(clue),idx=k-(H-d.length),v=d[idx],isv=typeof v==='string';
+    const on=sel&&sel.t==='clue'&&sel.key===key&&(idx>=0?sel.idx===idx:(sel.idx<0&&sel.k===k));
+    return `<div class="cl${cls}${isv?' v':''}${isBad(key)?' bad':''}${on?' sel':''}" style="grid-area:${area}" data-line="${key}" data-idx="${idx}" data-k="${k}">${v===undefined?'':isUnk(v)?'( )':v}${isv?`<i class="vv">${vars[v].v}</i>`:''}</div>`};
+  const isel=sel&&sel.t==='info'?' sel':'';
+  let s=diag?'':`<div class="info${isel}" data-info="1" style="grid-area:1/1/${H+1}/${H+1}">${H>=2?`${w}×${h}<br>${g.flat().filter(Boolean).length}`:''}</div>`;
+  if(diag)for(let r=0;r<H;r++)for(let c=0;c<H;c++){
+    const ed=(c===H-1?' vr':'')+(r===H-1?' hb':'');
+    s+=r===c?cell(clueOf('d0'),r,`${r+1}/${r+1}`,ed,'d0'):`<div class="cl${Math.abs(r-c)===1?' dgx':''}${isel}${ed}" data-info="1" style="grid-area:${r+1}/${c+1}"></div>`;
+  }
+  for(let j=0;j<w;j++){
+    const vc=(j+1)%5==0&&j<w-1?' vr':'';
+    for(let k=0;k<H;k++)s+=cell(cc[j],k,`${k+1}/${H+j+1}`,vc+(k==H-1?' hb':''),'c'+j);
+  }
+  for(let i=0;i<h;i++){
+    const hb=(i+1)%5==0&&i<h-1?' hb':'';
+    for(let k=0;k<H;k++)s+=cell(rc[i],k,`${H+i+1}/${k+1}`,hb+(k==H-1?' vr':''),'r'+i);
+    for(let j=0;j<w;j++){
+      const on=sel&&sel.t==='cell'&&sel.r===i&&sel.c===j;
+      s+=`<div class="cell${g[i][j]?' f':''}${gk(gv[i][j])==='f'?' gf':gk(gv[i][j])==='x'?' gx':''}${glock(gv[i][j])?' lk':''}${on?' sel':''}${(j+1)%5==0&&j<w-1?' vr':''}${hb}" style="grid-area:${H+i+1}/${H+j+1}" data-r="${i}" data-c="${j}"></div>`;
+    }
+  }
+  board.innerHTML=s;renderSide();if(needFit){needFit=false;fitView()}rehover();
+}
+function renderSide(){
+  let s=`<h2>${tr('insp')}</h2>`;
+  if(sel&&sel.t==='clue'&&sel.idx>=clueOf(sel.key).length)sel=null;
+  if(sel&&sel.t==='cell'&&(sel.r>=h||sel.c>=w))sel=null;
+  const kv=a=>`<div class="kv">${a.map(([x,y])=>`<span>${x}</span><b>${y}</b>`).join('')}</div>`;
+  const dbg=t=>`<details open><summary>${tr('debug')}</summary><pre>${t}</pre></details>`;
+  if(!sel)s+=`<p class="mute">${tr('selHint')}</p>`;
+  else if(sel.t==='info'){
+    s+=kv([[tr('pos'),tr('infoT')],[tr('size'),`${w}×${h}`],[tr('filledN'),g.flat().filter(Boolean).length]]);
+    s+=`<label class="row"><input type="checkbox" data-act="diag"${diag?' checked':''}> ${tr('diagT')}</label><div class="mute">${tr('diagD')}</div>`;
+    if(diag)s+=dbg(`raw: ${JSON.stringify(clueOf('d0'))}\nresolved: ${JSON.stringify(resolve(clueOf('d0'),ansOf()))}\nruns: ${JSON.stringify(lineRuns('d0'))}\nmatch: ${isBad('d0')?'✗':'✓'}`);
+  }
+  else if(sel.t==='cell'){
+    const {r,c}=sel;const LK=gk(gv[r][c])==='.'||glock(gv[r][c]);
+    s+=kv([[tr('pos'),`${tr('row')} ${r+1} · ${tr('col')} ${c+1}`],[tr('state'),g[r][c]?tr('on'):tr('off')],[tr('rowClue'),fmt(clueOf('r'+r))],[tr('colClue'),fmt(clueOf('c'+c))]]);
+    s+=`<div class="row">${tr('given')} ${[['.','gNone'],[LK?'#':'+','gFill'],[LK?'x':'-','gX']].map(([v,k])=>`<button data-act="given" data-v="${v}"${gk(gv[r][c])===gk(v)?' style="background:var(--ink);color:var(--bg)"':''}>${tr(k)}</button>`).join('')}</div><label class="row"><input type="checkbox" data-act="glock"${glock(gv[r][c])?' checked':''}${gk(gv[r][c])==='.'?' disabled':''}> ${tr('lockT')}</label>`;
+    s+=dbg(`cell[${r}][${c}] = ${g[r][c]}\nrow raw: ${JSON.stringify(clueOf('r'+r))}\ncol raw: ${JSON.stringify(clueOf('c'+c))}`);
+  }else{
+    const {key,idx}=sel,base=clueOf(key),tok=idx>=0?base[idx]:undefined,isV=typeof tok==='string',isU=isUnk(tok);
+    const ln=key[0]==='d'?tr('diagShort'):(key[0]==='r'?tr('row'):tr('col'))+' '+(+key.slice(1)+1);
+    s+=kv([[tr('pos'),`${ln} · ${idx>=0?tr('item')(idx+1):tr('blank')}`],[tr('type'),isU?tr('unkT'):isV?tr('varT'):idx>=0?tr('numT'):tr('blank')],[tr('value'),isV?vars[tok].v:idx>=0?tok:'—']]);
+    s+=clueTxtRow(base);
+    if(idx<0)s+=`<button data-act="ins">${tr('insVar')}</button>`;
+    else{
+      s+=`<label class="row"><input type="checkbox" data-act="tog"${isV?' checked':''}> ${tr('varTog')}</label>`;
+      s+=`<label class="row"><input type="checkbox" data-act="unk"${isU?' checked':''}> ${tr('unkTog')}</label>`;
+      if(isV){
+        const o=vars[tok];
+        s+=isU?`<div class="row">${tr('name')} <b class="vn">( )</b> ∈ R</div>`:`<div class="row">${tr('name')} <input class="nm" data-act="name" maxlength="1" value="${tok}"> ∈ R</div>`;
+        s+=`<label class="row"><input type="checkbox" data-act="rng"${o.rng?' checked':''}> ${tr('rngTog')}</label>`;
+        s+=o.rng?`<div class="row">[ <input class="num" data-act="lo" min="0" max="99" value="${o.lo}"> , <input class="num" data-act="hi" min="0" max="99" value="${o.hi}"> ]</div>`:`<div class="mute">${tr('effRange')} 0–${maxV()}</div>`;s+=conRow(o);
+      }
+    }
+    s+=dbg(`raw: ${JSON.stringify(base)}\nresolved: ${JSON.stringify(resolve(base,ansOf()))}\nruns: ${JSON.stringify(lineRuns(key))}\nmatch: ${isBad(key)?'✗':'✓'}`);
+  }
+  const ks=Object.keys(vars).filter(k=>!isUnk(k)).sort(),nu=Object.keys(vars).length-ks.length;
+  if(ks.length||nu){
+    const all=Object.values(ov).flat();
+    s+=`<h3>${tr('overview')}</h3>`+ks.map(k=>{const o=vars[k];return `<div class="ov"><span class="vn">${k}</span> = ${o.v} ∈ R · ${o.rng?`[${o.lo}, ${o.hi}]`:tr('unlim')} · ${tr('times')(all.filter(x=>x===k).length)}${o.cons&&o.cons.length?' · '+esc(o.cons.map(fmtCon).join(', ')):''}</div>`}).join('')+(nu?`<div class="ov"><span class="vn">( )</span> ${tr('unkT')} × ${nu}</div>`:'');
+  }
+  s+=setsHtml();$('#side').innerHTML=s;
+}
+$('#side').addEventListener('change',e=>{
+  const t=e.target,a=t.dataset.act;if(!a||!sel||sel.t!=='clue')return;
+  const {key,idx}=sel,tok=clueOf(key)[idx];
+  if(a==='cluetxt'){setClueText(key,t.value);return}
+  if(a==='tog'){t.checked?setToken(key,idx,freeName(),'rep'):clearToken(key,idx);return}
+  if(a==='unk'){t.checked?setToken(key,idx,unkName(),'rep'):clearToken(key,idx);return}
+  if(typeof tok!=='string')return;
+  if(a==='cons')setCons(tok,t.value);
+  else if(a==='name')renameVar(tok,t.value.trim().toLowerCase());
+  else if(a==='rng'){vars[tok].rng=t.checked;build()}
+  else if(a==='lo'||a==='hi'){vars[tok][a]=Math.max(0,Math.min(99,parseInt(t.value)||0));build()}
+});
+$('#side').addEventListener('click',e=>{
+  const gb=e.target.closest('button[data-act="given"]');
+  if(gb&&sel&&sel.t==='cell')return setGiven(sel.r,sel.c,gb.dataset.v);
+  if(e.target.closest('button[data-act="ins"]')&&sel&&sel.t==='clue')setToken(sel.key,-1,freeName(),'before');
+  const sb=e.target.closest('button[data-act="setadd"],button[data-act="setdel"]');if(sb)setBtn(sb);
+});
+// ===== hotkeys (rebind them in the gear panel), camera bookmarks, diagonal switch =====
+const ACT=[
+ {id:'toggleVar',ctx:'clue',zh:'开启 / 关闭 变量',en:'Toggle variable',def:'Enter'},
+ {id:'toggleUnk',ctx:'clue',zh:'开启 / 关闭 未知 ( )（匿名变量）',en:'Toggle anonymous unknown ( )',def:'Shift+Slash'},
+ {id:'insertVar',ctx:'clue',zh:'在其后插入值为 0 的变量',en:'Insert a 0-valued variable after',def:'Shift+Enter'},
+ {id:'clearVar',ctx:'clue',zh:'恢复为数字',en:'Restore the number',def:'Backspace'},
+ {id:'presetFill',ctx:'cell',zh:'预置涂色（开 / 关）',en:'Preset fill (on / off)',def:'KeyF'},
+ {id:'presetX',ctx:'cell',zh:'预置禁地 ×（开 / 关）',en:'Preset forbidden × (on / off)',def:'KeyX'},
+ {id:'lockToggle',ctx:'cell',zh:'锁定 / 解锁预置格',en:'Lock / unlock the preset',def:'KeyL'},
+ {id:'presetClear',ctx:'cell',zh:'取消预置',en:'Remove the preset',def:'Backspace'},
+ {id:'toggleDiag',ctx:'info',zh:'开启 / 关闭 斜向',en:'Toggle diagonal',def:'KeyD'}
+];
+const CTX={clue:['题头格','Header cell'],cell:['题图格','Grid cell'],info:['信息区','Info area']};
+let keys={},camMod='Shift',capturing=null;const cams={};
+try{const o=JSON.parse(localStorage.getItem('nono-keys')||'{}');keys=o.keys||{};camMod=o.camMod||'Shift'}catch(_){}
+const keyOf=a=>keys[a.id]??a.def,saveKeys=()=>{try{localStorage.setItem('nono-keys',JSON.stringify({keys,camMod}))}catch(_){}};
+const keyStr=e=>(e.ctrlKey?'Ctrl+':'')+(e.altKey?'Alt+':'')+(e.shiftKey?'Shift+':'')+e.code;
+const fmtKey=s=>s?s.replace(/Key([A-Z])/,'$1').replace(/Digit(\d)/,'$1').replace('Numpad','Num '):'—';
+function setDiag(on){diag=on;if(!on){delete ov.d0;syncVars()}say('');build()}
+$('#side').addEventListener('change',e=>{if(e.target.dataset.act==='diag')setDiag(e.target.checked)});
+function curTarget(){
+  if(hover)return {t:'clue',key:hover.key,idx:hover.idx};
+  if(hoverCell)return {t:'cell',r:hoverCell.r,c:hoverCell.c};
+  if(hoverInfo)return {t:'info'};
+  if(!sel)return null;
+  return sel.t==='clue'?{t:'clue',key:sel.key,idx:sel.idx}:sel.t==='cell'?{t:'cell',r:sel.r,c:sel.c}:{t:'info'};
+}
+function runAct(id,tg){
+  if(tg.t==='clue'){
+    const {key,idx}=tg,tok=clueOf(key)[idx];
+    if(id==='toggleVar'){if(idx<0)setToken(key,-1,freeName(),'before');else typeof tok==='string'?clearToken(key,idx):setToken(key,idx,freeName(),'rep')}
+    else if(id==='toggleUnk'){if(idx<0)setToken(key,-1,unkName(),'before');else isUnk(tok)?clearToken(key,idx):setToken(key,idx,unkName(),'rep')}
+    else if(id==='insertVar')setToken(key,idx,freeName(),idx<0?'before':'after');
+    else if(id==='clearVar'&&idx>=0)clearToken(key,idx);
+  }else if(tg.t==='cell'){
+    const {r,c}=tg,cu=gv[r][c],k=gk(cu),lk=k==='.'||glock(cu);
+    if(id==='presetFill')setGiven(r,c,k==='f'?'.':lk?'#':'+');
+    else if(id==='presetX')setGiven(r,c,k==='x'?'.':lk?'x':'-');
+    else if(id==='lockToggle'){if(k==='f')setGiven(r,c,glock(cu)?'+':'#');else if(k==='x')setGiven(r,c,glock(cu)?'-':'x')}
+    else if(id==='presetClear')setGiven(r,c,'.');
+  }else if(tg.t==='info'&&id==='toggleDiag')setDiag(!diag);
+}
+function handleKey(e){
+  const kb=$('#kb');
+  if(kb&&!kb.hidden){if(e.code==='Escape'&&!capturing)kb.hidden=true;return}
+  if(/INPUT|SELECT|TEXTAREA/.test(document.activeElement.tagName)||e.metaKey)return;
+  const dm=/^Digit([1-9])$/.exec(e.code);
+  if(dm){   // camera bookmarks: modifier+digit saves, a bare digit goes back
+    const d=dm[1],mod=camMod==='Ctrl'?e.ctrlKey:camMod==='Alt'?e.altKey:e.shiftKey;
+    const other=(camMod!=='Ctrl'&&e.ctrlKey)||(camMod!=='Alt'&&e.altKey)||(camMod!=='Shift'&&e.shiftKey);
+    if(mod&&!other){cams[d]={vx,vy,vz};say(tr('camSaved')(d));e.preventDefault()}
+    else if(!e.ctrlKey&&!e.altKey&&!e.shiftKey){if(cams[d]){({vx,vy,vz}=cams[d]);applyView();say('')}else say(tr('camNone')(d));e.preventDefault()}
+    return;
+  }
+  const tg=curTarget();if(!tg)return;
+  const ks=keyStr(e),act=ACT.find(a=>a.ctx===tg.t&&keyOf(a)===ks);
+  if(act){e.preventDefault();return runAct(act.id,tg)}
+  if(tg.t==='clue'&&tg.idx>=0&&!e.ctrlKey&&!e.altKey&&typeof clueOf(tg.key)[tg.idx]==='string'){
+    // letters only rename an unknown that is already switched on (numpad 1-9 give a-i)
+    const nm=/^Numpad([1-9])$/.exec(e.code);let L=null;
+    if(nm)L='abcdefghi'[+nm[1]-1];else if(/^Key[A-Z]$/.test(e.code)&&!e.shiftKey)L=e.code.slice(3).toLowerCase();
+    if(L){e.preventDefault();setToken(tg.key,tg.idx,L,'rep')}
+  }
+}
+document.addEventListener('keydown',handleKey);
+document.addEventListener('keydown',e=>{
+  if(!capturing)return;
+  e.preventDefault();e.stopImmediatePropagation();
+  if(/^(Shift|Control|Alt|Meta)(Left|Right)$/.test(e.code))return;
+  const id=capturing;capturing=null;
+  if(e.code==='Escape')return renderKb();
+  const a=ACT.find(x=>x.id===id),ks=keyStr(e),dup=ACT.find(x=>x.id!==id&&x.ctx===a.ctx&&keyOf(x)===ks);
+  if(dup)return renderKb(tr('kbDup')(dup[lang]));
+  keys[id]=ks;saveKeys();renderKb();
+},true);
+function renderKb(msg){
+  const m=$('#kb'),zi=lang==='zh'?0:1;
+  m.innerHTML=`<div class="box"><h2>${tr('kbT')}</h2><p class="mute">${tr('kbHint')}</p>`
+   +Object.keys(CTX).map(cx=>`<h3>${CTX[cx][zi]}</h3>`+ACT.filter(a=>a.ctx===cx).map(a=>`<div class="row"><span style="flex:1">${a[lang]}</span><button data-bind="${a.id}">${fmtKey(keyOf(a))}</button></div>`).join('')).join('')
+   +`<h3>${tr('camT')}</h3><div class="row"><span style="flex:1">${tr('camD')}</span><select id="camMod">${['Shift','Alt','Ctrl'].map(x=>`<option${x===camMod?' selected':''}>${x}</option>`).join('')}</select></div>`
+   +`<div class="mute" style="min-height:1.4em">${msg||''}</div><div class="row"><button data-kb="reset">${tr('kbReset')}</button><button data-kb="close">${tr('kbClose')}</button></div></div>`;
+}
+function openSettings(){
+  let m=$('#kb');
+  if(!m){m=document.createElement('div');m.id='kb';m.className='modal';document.body.appendChild(m)}
+  m.hidden=false;capturing=null;renderKb();
+}
+document.addEventListener('click',e=>{
+  const b=e.target.closest&&e.target.closest('button');
+  if(b&&!b.closest('#kb'))b.blur();
+  const m=$('#kb');if(!m||m.hidden)return;
+  if(e.target===m){m.hidden=true;return}
+  if(!b||!m.contains(b))return;
+  if(b.dataset.bind){capturing=b.dataset.bind;b.textContent=tr('kbPress')}
+  else if(b.dataset.kb==='close')m.hidden=true;
+  else if(b.dataset.kb==='reset'){keys={};saveKeys();renderKb()}
+});
+document.addEventListener('change',e=>{if(e.target.id==='camMod'){camMod=e.target.value;saveKeys()}});
+// ===== the map lives on a pannable / zoomable plane. The grid's top-left corner is the plane origin,
+// so headers grow up and to the left without moving the grid.
+const plane=$('#plane'),world=$('#world');
+const applyView=()=>{world.style.transform=`translate(${vx}px,${vy}px) scale(${vz})`};
+function fitView(){
+  const W=plane.clientWidth,Ht=plane.clientHeight,c=30,hh=H;
+  const cw=(hh+w)*c,ch=(hh+h)*c;
+  vz=Math.max(.3,Math.min(1.4,(W-30)/cw,(Ht-30)/ch));
+  vx=(W-cw*vz)/2+hh*c*vz;vy=(Ht-ch*vz)/2+hh*c*vz;applyView();
+}
+$('#gear').onclick=openSettings;
+plane.addEventListener('pointerdown',e=>{
+  const onMap=e.target.closest&&e.target.closest('.cell,.cl,button');
+  if(!(e.button===1||(e.button===0&&(spaceDown||!onMap))))return;
+  pan={x:e.clientX,y:e.clientY,vx,vy};plane.classList.add('pan');plane.setPointerCapture(e.pointerId);e.preventDefault();
+});
+plane.addEventListener('pointermove',e=>{if(!pan)return;vx=pan.vx+e.clientX-pan.x;vy=pan.vy+e.clientY-pan.y;applyView()});
+const endPan=()=>{pan=null;plane.classList.remove('pan')};
+plane.addEventListener('pointerup',endPan);plane.addEventListener('pointercancel',endPan);
+plane.addEventListener('wheel',e=>{
+  e.preventDefault();
+  const r=plane.getBoundingClientRect(),mx=e.clientX-r.left,my=e.clientY-r.top,nz=Math.max(.25,Math.min(2.5,vz*(e.deltaY<0?1.1:1/1.1)));
+  vx=mx-(mx-vx)*nz/vz;vy=my-(my-vy)*nz/vz;vz=nz;applyView();
+},{passive:false});
+document.addEventListener('keydown',e=>{if(e.code==='Space'&&document.activeElement===document.body){spaceDown=true;e.preventDefault()}});
+document.addEventListener('keyup',e=>{if(e.code==='Space')spaceDown=false});
+function rehover(){const t=document.elementFromPoint(lx,ly),c=t&&t.closest&&t.closest('.cl[data-line]');hover=c?{key:c.dataset.line,idx:+c.dataset.idx}:null}
+
+$('#side').addEventListener('change',e=>{
+  const t=e.target;if(t.dataset.act!=='glock'||!sel||sel.t!=='cell')return;
+  const k=gk(gv[sel.r][sel.c]);
+  if(k==='f')setGiven(sel.r,sel.c,t.checked?'#':'+');else if(k==='x')setGiven(sel.r,sel.c,t.checked?'x':'-');
+});
+function setGiven(r,c,ch){
+  gv[r][c]=ch;
+  const k=gk(ch);if(k==='f')g[r][c]=1;else if(k==='x')g[r][c]=0;
+  sel={t:'cell',r,c};say('');build();
+}
+function openGivenMenu(e,r,c){
+  menu.innerHTML=`<div class="mt2" style="flex-direction:column;align-items:stretch;margin:0"><button data-gv="#">${tr('gFill')}${tr('lockS')}</button><button data-gv="+">${tr('gFill')}${tr('freeS')}</button><button data-gv="x">${tr('gX')}${tr('lockS')}</button><button data-gv="-">${tr('gX')}${tr('freeS')}</button><button data-gv=".">${tr('gNone')}</button></div>`;
+  menu.dataset.r=r;menu.dataset.c=c;menu.hidden=false;
+  menu.style.left=Math.max(4,Math.min(e.clientX,innerWidth-244))+'px';menu.style.top=Math.max(4,Math.min(e.clientY,innerHeight-220))+'px';
+}
+function setCell(el){
+  const r=+el.dataset.r,c=+el.dataset.c;
+  if(gv[r][c]!=='.'){say(tr('locked'));return}
+  if(g[r][c]===paint)return;
+  g[r][c]=paint;say('');build();
+}
+board.addEventListener('pointerdown',e=>{
+  if(e.button!==0||spaceDown)return;
+  const hc=e.target.closest('.cl[data-line]');
+  if(hc){sel={t:'clue',key:hc.dataset.line,idx:+hc.dataset.idx,k:+hc.dataset.k};build();return}
+  if(e.target.closest('[data-info]')){sel={t:'info'};build();return}
+  const t=e.target.closest('.cell');if(!t)return;
+  e.preventDefault();sel={t:'cell',r:+t.dataset.r,c:+t.dataset.c};
+  paint=g[t.dataset.r][t.dataset.c]?0:1;setCell(t);
+});
+document.addEventListener('pointermove',e=>{
+  lx=e.clientX;ly=e.clientY;
+  const c=e.target.closest&&e.target.closest('.cl[data-line]');hover=c?{key:c.dataset.line,idx:+c.dataset.idx}:null;
+  const ce=e.target.closest&&e.target.closest('.cell');hoverCell=ce?{r:+ce.dataset.r,c:+ce.dataset.c}:null;hoverInfo=!!(e.target.closest&&e.target.closest('[data-info]'));
+  if(paint===null)return;
+  const t=document.elementFromPoint(lx,ly);if(t&&t.classList&&t.classList.contains('cell'))setCell(t);
+});
+addEventListener('pointerup',()=>paint=null);
+addEventListener('pointercancel',()=>paint=null);
+addEventListener('resize',build);
+
+document.addEventListener('keydown',e=>{
+  const tgt=hover||(sel&&sel.t==='clue'?sel:null);
+  return; // old hotkey handler, replaced by handleKey (below)
+  const m=/^(?:Digit|Numpad)(\d)$/.exec(e.code);let L=null,clr=false;
+  if(m){const d=+m[1];if(d===0)clr=true;else L='abcdefghi'[d-1]}
+  else if(/^Key[A-Z]$/.test(e.code))L=e.code.slice(3).toLowerCase();
+  else if(e.key==='Backspace'||e.key==='Delete')clr=true;else return;
+  e.preventDefault();
+  const {key,idx}=tgt;
+  if(idx<0){if(L)setToken(key,-1,L,'before');return}
+  if(clr)clearToken(key,idx);else setToken(key,idx,L,e.shiftKey?'after':'rep');
+});
+board.addEventListener('contextmenu',e=>{
+  const cellEl=e.target.closest('.cell');
+  if(cellEl){e.preventDefault();openGivenMenu(e,+cellEl.dataset.r,+cellEl.dataset.c);return}
+  const t=e.target.closest('.cl[data-line]');if(!t)return;
+  e.preventDefault();
+  const idx=+t.dataset.idx;
+  menu.innerHTML='<div class="mt">'+[...'abcdefghijklmnopqrstuvwxyz'].map(c=>`<button data-l="${c}">${c}</button>`).join('')+`</div><div class="mt2"><label><input type="checkbox" id="mins"${idx<0?' checked disabled':''}> ${tr('insert')}</label><button data-x="1">${tr('toNum')}</button></div>`;
+  menu.dataset.key=t.dataset.line;menu.dataset.idx=idx;menu.hidden=false;
+  menu.style.left=Math.max(4,Math.min(e.clientX,innerWidth-244))+'px';menu.style.top=Math.max(4,Math.min(e.clientY,innerHeight-200))+'px';
+});
+menu.addEventListener('click',e=>{
+  const b=e.target.closest('button');if(!b)return;
+  if(b.dataset.gv!==undefined){setGiven(+menu.dataset.r,+menu.dataset.c,b.dataset.gv);menu.hidden=true;return}
+  const key=menu.dataset.key,idx=+menu.dataset.idx;
+  if(b.dataset.l)setToken(key,idx,b.dataset.l,idx<0?'before':($('#mins').checked?'after':'rep'));
+  else clearToken(key,idx);
+  menu.hidden=true;
+});
+document.addEventListener('pointerdown',e=>{if(!menu.hidden&&!menu.contains(e.target))menu.hidden=true});
+
+function step(t,d){
+  const mn=+t.getAttribute('min'),mx=+t.getAttribute('max');
+  t.value=Math.max(mn,Math.min(mx,(parseInt(t.value)||0)+d));
+  t.dispatchEvent(new Event('change',{bubbles:true}));
+}
+document.addEventListener('wheel',e=>{const t=e.target;if(!t.classList||!t.classList.contains('num'))return;e.preventDefault();step(t,e.deltaY<0?1:-1)},{passive:false});
+$('#apply').onclick=()=>{reset($('#iw').value,$('#ih').value);say('')};
+$('#clear').onclick=()=>{g=g.map(r=>r.map(()=>0));enforce();say('');build()};
+$('#inv').onclick=()=>{g=g.map(r=>r.map(v=>v?0:1));enforce();say('');build()};
+$('#zero').onchange=e=>{hideZero=e.target.checked;build()};
+
+/* old solver, replaced by solver v2 below
+// Line solver: tries every placement of a clue in a line, keeps what all placements agree on.
+// 0 unknown, 1 filled, 2 empty
+function solveLine(clue,line){
+  if(clue.length===1&&clue[0]===0)clue=[];
+  const L=line.length,can1=Array(L).fill(0),can2=Array(L).fill(0),cur=Array(L).fill(2);let any=false;
+  (function go(ci,pos){
+    if(ci===clue.length){
+      for(let i=pos;i<L;i++)if(line[i]===1)return;
+      for(let i=pos;i<L;i++)cur[i]=2;
+      any=true;for(let i=0;i<L;i++)cur[i]===1?can1[i]=1:can2[i]=1;return;
+    }
+    const len=clue[ci];
+    for(let s=pos;s+len<=L;s++){
+      let bad=false;
+      for(let i=pos;i<s;i++)if(line[i]===1){bad=true;break}
+      if(bad)break;
+      for(let i=pos;i<s;i++)cur[i]=2;
+      for(let i=s;i<s+len;i++)if(line[i]===2){bad=true;break}
+      if(bad)continue;
+      for(let i=s;i<s+len;i++)cur[i]=1;
+      const e=s+len;
+      if(e<L){if(line[e]===1)continue;cur[e]=2;go(ci+1,e+1)}else go(ci+1,e);
+    }
+  })(0,0);
+  return any?line.map((_,i)=>can1[i]&&!can2[i]?1:can2[i]&&!can1[i]?2:0):null;
+}
+function solveGrid(R,C){
+  const s=Array.from({length:h},(_,i)=>Array.from({length:w},(_,j)=>gv[i][j]==='#'?1:gv[i][j]==='x'?2:0));let ch=true;
+  while(ch){
+    ch=false;
+    for(let i=0;i<h;i++){const r=solveLine(R[i],s[i]);if(!r)return'x';r.forEach((v,j)=>{if(v&&!s[i][j]){s[i][j]=v;ch=true}})}
+    for(let j=0;j<w;j++){const r=solveLine(C[j],col(s,j));if(!r)return'x';r.forEach((v,i)=>{if(v&&!s[i][j]){s[i][j]=v;ch=true}})}
+  }
+  return s.flat().every(Boolean)?'ok':'stuck';
+}
+const total=L=>L.reduce((a,x)=>a+x.reduce((p,q)=>p+q,0),0);
+const fits=(L,len)=>L.every(c=>c.reduce((p,q)=>p+q,0)+c.length-1<=len);
+function problem(){
+  if(!g.flat().some(Boolean))return tr('empty');
+  const bad=allKeys().filter(isBad);if(bad.length)return tr('mismatch')(bad.length);
+  for(const k in vars)if(vars[k].v<LO(k)||vars[k].v>HI(k))return tr('outrange')(k);
+  return null;
+}
+$('#check').onclick=()=>{
+  const p=problem();if(p)return say(p);
+  const ks=Object.keys(vars).sort();let P=1;for(const k of ks)P*=HI(k)-LO(k)+1;
+  if(P>20000)return say(tr('toomany')(P));
+  const rcl=g.map((_,i)=>clueOf('r'+i)),ccl=Array.from({length:w},(_,j)=>clueOf('c'+j));
+  const val={};ks.forEach(k=>val[k]=LO(k));
+  const t0=Date.now();let sols=0,stuck=0,slow=false;
+  for(let n=0;n<P;n++){
+    if(Date.now()-t0>5000){slow=true;break}
+    const R=rcl.map(x=>resolve(x,val)),C=ccl.map(x=>resolve(x,val));
+    if(fits(R,w)&&fits(C,h)&&total(R)===total(C)){const r=solveGrid(R,C);if(r==='ok')sols++;else if(r==='stuck')stuck++}
+    for(const k of ks){if(val[k]<HI(k)){val[k]++;break}val[k]=LO(k)}
+  }
+  say(slow?tr('timeout'):sols===1&&!stuck?tr('yes'):sols>1?tr('multi')(sols):tr('no'));
+};
+*/
+// ===== solver v2: DP line solver + propagation + search (async, stoppable) =====
+const tick=()=>new Promise(r=>setTimeout(r,0));
+let stopFlag=false,running=false,curD=null;
+const SOLN_MAX=7,total=L=>L.reduce((a,x)=>a+x.reduce((p,q)=>p+q,0),0);
+const fits=(L,len)=>L.every(c=>c.reduce((p,q)=>p+q,0)+c.length-1<=len);
+function problem(){
+  if(!g.flat().some(Boolean))return tr('empty');
+  const bad=allKeys().filter(isBad);if(bad.length)return tr('mismatch')(bad.length);
+  for(const k in vars)if(vars[k].v<LO(k)||vars[k].v>HI(k))return tr('outrange')(k);
+  return null;
+}
+{const _p=problem;problem=function(){return _p()||conProblem()}}   // a variable's answer must satisfy its constraints
+// One line: 0 unknown, 1 filled, 2 empty. Returns null if impossible, else the cells that are forced.
+// Prefix/suffix feasibility tables, so the cost is about len x blocks instead of every placement.
+function solveLine(clue,line){
+  if(clue.length===1&&clue[0]===0)clue=[];
+  const L=line.length,K=clue.length,ce=i=>line[i]!==1,cf=i=>line[i]!==2;
+  const nf=new Int32Array(L+1);for(let i=0;i<L;i++)nf[i+1]=nf[i]+(cf(i)?0:1);
+  const pre=Array.from({length:L+1},()=>new Uint8Array(K+1)),suf=Array.from({length:L+1},()=>new Uint8Array(K+1));
+  pre[0][0]=1;
+  for(let i=1;i<=L;i++)for(let j=0;j<=K;j++){
+    let ok=ce(i-1)&&pre[i-1][j];
+    if(!ok&&j>0){const s=i-clue[j-1];if(s>=0&&nf[i]-nf[s]===0)ok=s===0?j===1:ce(s-1)&&pre[s-1][j-1]}
+    pre[i][j]=ok?1:0;
+  }
+  if(!pre[L][K])return null;
+  suf[L][K]=1;
+  for(let i=L-1;i>=0;i--)for(let j=0;j<=K;j++){
+    let ok=ce(i)&&suf[i+1][j];
+    if(!ok&&j<K){const e2=i+clue[j];if(e2<=L&&nf[e2]-nf[i]===0)ok=e2===L?j===K-1:ce(e2)&&suf[e2+1][j+1]}
+    suf[i][j]=ok?1:0;
+  }
+  const d=new Int32Array(L+1),can2=new Uint8Array(L);
+  for(let p=0;p<L;p++){if(!ce(p))continue;for(let j=0;j<=K;j++)if(pre[p][j]&&suf[p+1][j]){can2[p]=1;break}}
+  for(let j=0;j<K;j++){
+    const b=clue[j];
+    for(let s=0;s+b<=L;s++){
+      if(nf[s+b]-nf[s]!==0)continue;
+      if(!(s===0?j===0:ce(s-1)&&pre[s-1][j]))continue;
+      if(!(s+b===L?j===K-1:ce(s+b)&&suf[s+b+1][j+1]))continue;
+      d[s]++;d[s+b]--;
+    }
+  }
+  const out=new Array(L);let run=0;
+  for(let p=0;p<L;p++){run+=d[p];const c1=run>0;out[p]=c1&&!can2[p]?1:!c1&&can2[p]?2:0}
+  return out;
+}
+// s: h x w grid of 0/1/2. dirty: Set of 'r3' / 'c5' lines to recheck (null = all). false = contradiction.
+function propagate(s,R,C,dirty){
+  const q=new Set(dirty||[...R.keys()].map(i=>'r'+i).concat([...C.keys()].map(j=>'c'+j),curD?['d0']:[]));
+  while(q.size){
+    const k=q.values().next().value;q.delete(k);
+    const i=+k.slice(1);
+    if(k[0]==='d'){
+      const n=Math.min(w,h),line=[];for(let a=0;a<n;a++)line.push(s[a][a]);
+      const r=solveLine(curD,line);if(!r)return false;
+      for(let a=0;a<n;a++)if(r[a]&&!s[a][a]){s[a][a]=r[a];q.add('r'+a);q.add('c'+a)}
+      continue;
+    }
+    if(k[0]==='r'){
+      const r=solveLine(R[i],s[i]);if(!r)return false;
+      for(let j=0;j<w;j++)if(r[j]&&!s[i][j]){s[i][j]=r[j];q.add('c'+j);if(curD&&i===j)q.add('d0')}
+    }else{
+      const r=solveLine(C[i],s.map(row=>row[i]));if(!r)return false;
+      for(let a=0;a<h;a++)if(r[a]&&!s[a][i]){s[a][i]=r[a];q.add('r'+a);if(curD&&a===i)q.add('d0')}
+    }
+  }
+  return true;
+}
+// Collect up to `limit` grids that satisfy R and C (depth-first, propagate after every guess).
+async function enumGrids(R,C,s0,limit,out){
+  const root=s0.map(r=>r.slice());let guessed=false,nodes=0;
+  if(!propagate(root,R,C,null))return {ok:false};
+  async function dfs(s){
+    if(out.length>=limit||stopFlag)return;
+    if(++nodes%200===0)await tick();
+    let br=-1,bc=-1,best=1e9;
+    for(let i=0;i<h;i++){let u=0,fc=-1;for(let j=0;j<w;j++)if(!s[i][j]){u++;if(fc<0)fc=j}if(u&&u<best){best=u;br=i;bc=fc}}
+    if(br<0){out.push(s.map(r=>r.map(v=>v===1?1:0)));return}
+    guessed=true;
+    for(const v of [1,2]){
+      const t=s.map(r=>r.slice());t[br][bc]=v;
+      if(propagate(t,R,C,new Set(br===bc&&curD?['r'+br,'c'+bc,'d0']:['r'+br,'c'+bc])))await dfs(t);
+      if(out.length>=limit||stopFlag)return;
+    }
+  }
+  await dfs(root);
+  return {ok:true,guessed};
+}
+function renderSols(list){
+  const px=Math.max(4,Math.min(10,Math.floor(230/w)));
+  $('#sols').innerHTML=list.map((o,n)=>{
+    const vs=Object.keys(o.val).sort().map(k=>`${k}=${o.val[k]}`).join(' ');
+    const cells=o.grid.map((r,i)=>r.map((v,j)=>`<i class="${v?'on':''}${list[0].grid[i][j]!==v?' df':''}"></i>`).join('')).join('');
+    return `<div class="sol"><div class="st">${tr('solT')(n+1)}${vs?' · '+vs:''}</div><div class="mg" style="--m:${px}px;grid-template-columns:repeat(${w},${px}px)">${cells}</div></div>`;
+  }).join('');
+}
+async function runCheck(){
+  const p=problem();if(p)return say(p);
+  const ks=Object.keys(vars).sort();
+  const rcl=g.map((_,i)=>clueOf('r'+i)),ccl=Array.from({length:w},(_,j)=>clueOf('c'+j));
+  const dcl=diag?clueOf('d0'):null;
+  const s0=Array.from({length:h},(_,i)=>Array.from({length:w},(_,j)=>gv[i][j]==='#'?1:gv[i][j]==='x'?2:0));
+  let P=1;for(const k of ks)P*=HI(k)-LO(k)+1;
+  const sols=[],val={};let tried=0,guessed=false,t=Date.now();
+  const lines=[...rcl.map(c=>[c,w]),...ccl.map(c=>[c,h]),...(dcl?[[dcl,Math.min(w,h)]]:[])];
+  const lb=c=>c.reduce((a,x)=>a+(typeof x==='string'?(x in val?val[x]:LO(x)):x),0);
+  const byVar=Object.fromEntries(ks.map(k=>[k,lines.filter(([c])=>c.includes(k))]));
+  const full=()=>stopFlag||sols.length>=SOLN_MAX;
+  async function assign(i){
+    if(full())return;
+    if(i===ks.length){
+      tried++;
+      const R=rcl.map(c=>resolve(c,val)),C=ccl.map(c=>resolve(c,val));
+      curD=dcl?resolve(dcl,val):null;
+      if(total(R)!==total(C)||!fits(R,w)||!fits(C,h)||(curD&&!fits([curD],Math.min(w,h))))return;
+      const out=[],r=await enumGrids(R,C,s0,SOLN_MAX-sols.length,out);
+      if(r.ok){if(out.length&&r.guessed)guessed=true;for(const gr of out)sols.push({val:{...val},grid:gr})}
+      return;
+    }
+    const k=ks[i];
+    for(let v=LO(k);v<=HI(k);v++){
+      val[k]=v;
+      if(consOk(val)&&byVar[k].every(([c,len])=>lb(c)<=len))await assign(i+1);
+      if(Date.now()-t>150){t=Date.now();say(tr('progress')(tried,P,sols.length));await tick()}
+      if(full())break;
+    }
+    delete val[k];
+  }
+  await assign(0);
+  const n=sols.length;
+  say(stopFlag?tr('stopped')(n):n===0?tr('none'):n===1?(guessed?tr('uniqueGuess'):tr('uniqueLogic')):n<=6?tr('multiN')(n):tr('moreThan'));
+  if(n>1)renderSols(sols.slice(0,6));
+}
+$('#check').onclick=async()=>{
+  if(running){stopFlag=true;return}
+  running=true;stopFlag=false;$('#sols').innerHTML='';
+  const b=$('#check');b.textContent=tr('stop');
+  try{await runCheck()}finally{running=false;b.textContent=tr('check')}
+};
+$('#export').onclick=()=>{
+  const p=problem();if(p)return say(p);
+  const name=$('#name').value.trim()||tr('nameph');
+  const vo=Object.fromEntries(Object.entries(vars).map(([k,x])=>[k,Object.assign({ans:x.v,dom:'R'},x.rng?{min:x.lo,max:x.hi}:{},x.cons&&x.cons.length?{cons:x.cons}:{})]));
+  const data=JSON.stringify({name,w,h,grid:g.map(r=>r.join('')),given:hasGiven()?gv.map(r=>r.join('')):undefined,diag:diag?['d0']:undefined,hideZero,vars:vo,sets:Object.keys(sets).length?sets:undefined,clue:ov},null,1);
+  const a=document.createElement('a');
+  a.href=URL.createObjectURL(new Blob([data],{type:'application/json'}));
+  a.download=name.replace(/[\\/:*?"<>|]/g,'_')+'.json';
+  document.body.appendChild(a);a.click();a.remove();
+  say(tr('exported')+a.download);
+};
+$('#import').onclick=()=>$('#file').click();
+$('#file').onchange=async e=>{
+  const f=e.target.files[0];e.target.value='';if(!f)return;
+  try{
+    const m=[].concat(JSON.parse(await f.text()))[0],gr=m.grid;
+    if(!gr||!gr.length||gr.length>MAXN||gr[0].length>MAXN||!gr.every(r=>r.length===gr[0].length))throw 0;
+    g=gr.map(r=>[...r].map(Number));w=gr[0].length;h=gr.length;ov=m.clue||{};for(const k in ov)ov[k]=expandLoops(ov[k]);vars={};sets=m.sets&&typeof m.sets==='object'?m.sets:{};sel=null;gv=Array.from({length:h},(_,i)=>Array.from({length:w},(_,j)=>(m.given&&m.given[i]&&'#+x-'.includes(m.given[i][j]||'.')&&m.given[i][j])||'.'));enforce();
+    for(const k in (m.vars||{})){const o=m.vars[k];if(o&&typeof o==='object')vars[k]={v:o.ans??0,rng:o.min!==undefined||o.max!==undefined,lo:o.min??0,hi:o.max??maxV(),cons:Array.isArray(o.cons)?o.cons.filter(c=>parseCon(c)!==null):[]}}
+    for(const key in ov){const rn=lineRuns(key);ov[key].forEach((t,i)=>{if(typeof t==='string'&&!vars[t])vars[t]={v:ov[key].length===rn.length?rn[i]:0,rng:false,lo:0,hi:maxV()}})}
+    needFit=true;diag=Array.isArray(m.diag)&&m.diag.includes('d0');hideZero=!!m.hideZero;$('#zero').checked=hideZero;$('#name').value=m.name||'';$('#iw').value=w;$('#ih').value=h;
+    syncVars();say('');build();
+  }catch(_){say(tr('bad'))}
+};
+function applyLang(){
+  document.documentElement.lang=lang==='zh'?'zh-CN':'en';
+  document.querySelectorAll('[data-k]:not(.cl)').forEach(el=>el.textContent=tr(el.dataset.k));
+  $('#name').placeholder=tr('nameph');$('#lang').textContent=lang==='zh'?'EN':'中文';say('');renderSide();
+}
+$('#lang').onclick=()=>{lang=lang==='zh'?'en':'zh';applyLang()};
+// ===== undo / redo (Z) =====
+// The whole map is snapshotted after every change. Everything done in one gesture (a drag, one key press, one click) shares one undo step.
+const snapNow=()=>JSON.stringify({g,gv,ov,vars,sets,w,h,diag,hideZero});
+let undoStack=[],redoStack=[],lastSnap=null,newGroup=true,applying=false;
+['pointerdown','keydown','change','wheel','click'].forEach(t=>document.addEventListener(t,()=>{newGroup=true},true));
+const _build=build;
+build=function(){
+  _build.apply(this,arguments);
+  if(applying)return;
+  const s=snapNow();
+  if(lastSnap===null){lastSnap=s;return}
+  if(s===lastSnap)return;
+  if(newGroup){undoStack.push(lastSnap);if(undoStack.length>200)undoStack.shift();redoStack=[];newGroup=false}
+  lastSnap=s;
+};
+function restore(str){
+  const o=JSON.parse(str),sz=w+','+h;
+  ({g,gv,ov,vars,w,h,diag,hideZero}=o);sets=o.sets||{};
+  sel=null;if(sz!==w+','+h)needFit=true;
+  $('#iw').value=w;$('#ih').value=h;$('#zero').checked=hideZero;
+  applying=true;try{build()}finally{applying=false}
+  lastSnap=str;
+}
+function undo(){if(!undoStack.length)return say(tr('undoNone'));redoStack.push(lastSnap);restore(undoStack.pop());say(tr('undone'))}
+function redo(){if(!redoStack.length)return say(tr('redoNone'));undoStack.push(lastSnap);restore(redoStack.pop());say(tr('redone'))}
+document.addEventListener('keydown',e=>{
+  const kb=$('#kb');if(kb&&!kb.hidden)return;
+  const ae=document.activeElement,typing=ae&&(/SELECT|TEXTAREA/.test(ae.tagName)||(ae.tagName==='INPUT'&&!/^(checkbox|radio|button)$/.test(ae.type)));
+  if(capturing||e.altKey||typing)return;
+  const mod=e.ctrlKey||e.metaKey;
+  const act=e.code==='KeyZ'?(e.shiftKey?'redo':'undo'):(e.code==='KeyY'&&mod?'redo':null);
+  if(!act)return;
+  e.preventDefault();e.stopImmediatePropagation();
+  act==='undo'?undo():redo();
+},true);
+applyLang();reset(10,10);
+</script>
+</body>
+</html>
